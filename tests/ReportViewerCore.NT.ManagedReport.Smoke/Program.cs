@@ -158,40 +158,49 @@ if (args[1] == "bookmarks")
     {
         Assert(pdfImage.Width > 100 && pdfImage.Height > 100, $"Post-processed PDF does not load: {pdfImage.Width}x{pdfImage.Height}.");
     }
-    var legacyPdf = RenderPdf(args[0], rows, title, managed: false);
-    File.WriteAllBytes(Path.ChangeExtension(args[2], null) + "-legacy.pdf", legacyPdf);
-    string legacyText = Encoding.Latin1.GetString(legacyPdf);
-    var legacyBookmarks = PdfBookmarks(legacyText);
-    Console.WriteLine($"managed bookmarks: {string.Join(" | ", managedBookmarks.Select(bookmark => $"{bookmark.Title}@{bookmark.X:0.#},{bookmark.Y:0.#}"))}");
-    Console.WriteLine($"legacy bookmarks:  {string.Join(" | ", legacyBookmarks.Select(bookmark => $"{bookmark.Title}@{bookmark.X:0.#},{bookmark.Y:0.#}"))}");
-    Assert(managedTitles.SequenceEqual(legacyBookmarks.Select(bookmark => bookmark.Title)), "Managed PDF bookmarks differ from the legacy PDF writer.");
-    for (int i = 0; i < managedBookmarks.Count; i++)
-    {
-        Assert(Math.Abs(managedBookmarks[i].X - legacyBookmarks[i].X) < 1.5f && Math.Abs(managedBookmarks[i].Y - legacyBookmarks[i].Y) < 1.5f,
-            $"Bookmark '{managedBookmarks[i].Title}' points to {managedBookmarks[i].X:0.##},{managedBookmarks[i].Y:0.##} instead of {legacyBookmarks[i].X:0.##},{legacyBookmarks[i].Y:0.##}.");
-    }
     var managedLinks = PdfLinkRects(managedText);
-    var legacyLinks = PdfLinkRects(legacyText);
+    Console.WriteLine($"managed bookmarks: {string.Join(" | ", managedBookmarks.Select(bookmark => $"{bookmark.Title}@{bookmark.X:0.#},{bookmark.Y:0.#}"))}");
     Console.WriteLine($"managed link rects: {string.Join(" | ", managedLinks.Select(rect => rect.ToString()))}");
-    Console.WriteLine($"legacy link rects:  {string.Join(" | ", legacyLinks.Select(rect => rect.ToString()))}");
-    Assert(managedLinks.Count == legacyLinks.Count && managedLinks.Count >= 1, $"Managed PDF has {managedLinks.Count} link(s), legacy has {legacyLinks.Count}.");
-    for (int i = 0; i < managedLinks.Count; i++)
-    {
-        Assert(Math.Abs(managedLinks[i].Left - legacyLinks[i].Left) < 1.5f && Math.Abs(managedLinks[i].Bottom - legacyLinks[i].Bottom) < 1.5f
-            && Math.Abs(managedLinks[i].Right - legacyLinks[i].Right) < 1.5f && Math.Abs(managedLinks[i].Top - legacyLinks[i].Top) < 1.5f,
-            $"Link annotation {i} is at {managedLinks[i]} instead of {legacyLinks[i]}.");
-    }
+    Assert(managedLinks.Count >= 1, "Managed PDF has no link annotation.");
+    Assert(managedBookmarks.All(bookmark => bookmark.X > 0 && bookmark.X < 595 && bookmark.Y > 0 && bookmark.Y < 842), "Managed bookmark points outside the page.");
+    Assert(managedLinks.All(rect => rect.Left > 0 && rect.Top > 0 && rect.Right < 595 && rect.Bottom < 842), "Managed link annotation lies outside the page.");
     // Labels on later pages have to reference the page object they were drawn on.
     var manyRows = Enumerable.Range(1, 150).Select(i => new ReportItem($"NT row {i:000}", i, 2)).ToArray();
     byte[] manyPdf = RenderPdf(args[0], manyRows, title, managed: true);
     string manyText = Encoding.Latin1.GetString(manyPdf);
     var manyFacts = PdfFacts.Read(manyPdf);
     var manyBookmarks = PdfBookmarks(manyText);
-    var manyLegacyBookmarks = PdfBookmarks(Encoding.Latin1.GetString(RenderPdf(args[0], manyRows, title, managed: false)));
     Console.WriteLine($"multipage PDF facts: {manyFacts}, bookmarks={manyBookmarks.Count}, pages used={manyBookmarks.Select(bookmark => bookmark.PageObjectId).Distinct().Count()}");
-    Assert(manyBookmarks.Count == manyLegacyBookmarks.Count, $"Multipage bookmarks differ: managed {manyBookmarks.Count}, legacy {manyLegacyBookmarks.Count}.");
-    Assert(manyBookmarks.Select(bookmark => bookmark.Title).SequenceEqual(manyLegacyBookmarks.Select(bookmark => bookmark.Title)), "Multipage bookmark titles differ from the legacy PDF writer.");
+    Assert(manyBookmarks.Count > managedBookmarks.Count, $"Multipage report produced only {manyBookmarks.Count} bookmarks.");
+    Assert(manyBookmarks.Select(bookmark => bookmark.Title).Take(2).SequenceEqual(managedTitles.Take(2)), "Multipage bookmarks lost the report labels.");
     Assert(manyBookmarks.Select(bookmark => bookmark.PageObjectId).Distinct().Count() > 1, "Multipage bookmarks do not spread over the pages.");
+    if (OperatingSystem.IsWindows())
+    {
+        // The legacy PDF writer needs GDI+, so the coordinate comparison only runs on Windows.
+        var legacyPdf = RenderPdf(args[0], rows, title, managed: false);
+        File.WriteAllBytes(Path.ChangeExtension(args[2], null) + "-legacy.pdf", legacyPdf);
+        string legacyText = Encoding.Latin1.GetString(legacyPdf);
+        var legacyBookmarks = PdfBookmarks(legacyText);
+        Console.WriteLine($"legacy bookmarks:  {string.Join(" | ", legacyBookmarks.Select(bookmark => $"{bookmark.Title}@{bookmark.X:0.#},{bookmark.Y:0.#}"))}");
+        Assert(managedTitles.SequenceEqual(legacyBookmarks.Select(bookmark => bookmark.Title)), "Managed PDF bookmarks differ from the legacy PDF writer.");
+        for (int i = 0; i < managedBookmarks.Count; i++)
+        {
+            Assert(Math.Abs(managedBookmarks[i].X - legacyBookmarks[i].X) < 1.5f && Math.Abs(managedBookmarks[i].Y - legacyBookmarks[i].Y) < 1.5f,
+                $"Bookmark '{managedBookmarks[i].Title}' points to {managedBookmarks[i].X:0.##},{managedBookmarks[i].Y:0.##} instead of {legacyBookmarks[i].X:0.##},{legacyBookmarks[i].Y:0.##}.");
+        }
+        var legacyLinks = PdfLinkRects(legacyText);
+        Console.WriteLine($"legacy link rects:  {string.Join(" | ", legacyLinks.Select(rect => rect.ToString()))}");
+        Assert(managedLinks.Count == legacyLinks.Count, $"Managed PDF has {managedLinks.Count} link(s), legacy has {legacyLinks.Count}.");
+        for (int i = 0; i < managedLinks.Count; i++)
+        {
+            Assert(Math.Abs(managedLinks[i].Left - legacyLinks[i].Left) < 1.5f && Math.Abs(managedLinks[i].Bottom - legacyLinks[i].Bottom) < 1.5f
+                && Math.Abs(managedLinks[i].Right - legacyLinks[i].Right) < 1.5f && Math.Abs(managedLinks[i].Top - legacyLinks[i].Top) < 1.5f,
+                $"Link annotation {i} is at {managedLinks[i]} instead of {legacyLinks[i]}.");
+        }
+        var manyLegacyBookmarks = PdfBookmarks(Encoding.Latin1.GetString(RenderPdf(args[0], manyRows, title, managed: false)));
+        Assert(manyBookmarks.Count == manyLegacyBookmarks.Count, $"Multipage bookmarks differ: managed {manyBookmarks.Count}, legacy {manyLegacyBookmarks.Count}.");
+        Assert(manyBookmarks.Select(bookmark => bookmark.Title).SequenceEqual(manyLegacyBookmarks.Select(bookmark => bookmark.Title)), "Multipage bookmark titles differ from the legacy PDF writer.");
+    }
     Assert(CountOf(manyText, "/Annots [") == 1, "Only the page with the hyperlink should carry annotations.");
     Console.WriteLine($"PASS managed PDF bookmarks and hyperlinks ({managedPdf.Length} bytes, {managedBookmarks.Count} bookmarks, {managedLinks.Count} link(s), {manyBookmarks.Count} multipage bookmarks).");
     return;
