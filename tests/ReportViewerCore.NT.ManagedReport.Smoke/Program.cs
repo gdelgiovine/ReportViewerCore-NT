@@ -9,6 +9,8 @@ using Forms = Microsoft.Reporting.WinForms;
 if (args.Length != 3) throw new ArgumentException("Expected RDLC path, mode, output path.");
 AppContext.SetSwitch("ReportViewerCore.NT.ManagedTextLayout", args[1] != "legacy");
 var rows = new ReportItem[] { new("NT caffè office", 2m, 4), new("NT report item", 3m, 2) };
+if (args[1] == "multipage")
+    rows = Enumerable.Range(1, 150).Select(i => new ReportItem($"NT row {i:000}", i, 2)).ToArray();
 const string title = "Managed report test";
 if (args[1] == "viewer")
 {

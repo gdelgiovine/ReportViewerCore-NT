@@ -34,9 +34,18 @@ jobs:
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc viewer ignored.pdf
       - if: runner.os == 'Linux'
         run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
           pdftotext -layout managed.pdf managed.txt
           grep -F 'NT report item' managed.txt
           grep -F 'caffè' managed.txt
+      - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc multipage multipage.pdf
+      - if: runner.os == 'Linux'
+        run: |
+          test "$(pdfinfo multipage.pdf | awk '/^Pages:/ {print $2}')" -gt 1
+          pdftotext -layout multipage.pdf multipage.txt
+          grep -F 'NT row 001' multipage.txt
+          grep -F 'NT row 150' multipage.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

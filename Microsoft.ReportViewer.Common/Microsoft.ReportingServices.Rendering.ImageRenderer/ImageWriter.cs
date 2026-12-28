@@ -373,6 +373,27 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			m_outputStream.Flush();
 		}
 
+        internal override void ProcessAction(string uniqueName, RPLActionInfo actionInfo, RectangleF position)
+        {
+            if (m_managedPdf != null && actionInfo != null)
+                throw new NotSupportedException("Managed PDF hyperlinks and report actions are not yet implemented.");
+            base.ProcessAction(uniqueName, actionInfo, position);
+        }
+
+        internal override void ProcessAction(string uniqueName, RPLActionInfoWithImageMap actionInfo, RectangleF position)
+        {
+            if (m_managedPdf != null && actionInfo != null)
+                throw new NotSupportedException("Managed PDF image-map actions are not yet implemented.");
+            base.ProcessAction(uniqueName, actionInfo, position);
+        }
+
+        internal override void ProcessBookmark(string uniqueName, PointF point)
+        {
+            if (m_managedPdf != null)
+                throw new NotSupportedException("Managed PDF bookmarks are not yet implemented.");
+            base.ProcessBookmark(uniqueName, point);
+        }
+
 		internal override void FillPolygon(Color color, PointF[] polygon)
 		{
 			m_graphics.FillPolygon(GDIBrush.GetBrush(m_brushes, color), polygon);

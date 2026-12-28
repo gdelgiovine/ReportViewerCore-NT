@@ -149,5 +149,7 @@ Enable explicitly at application startup, before constructing or rendering repor
 AppContext.SetSwitch("ReportViewerCore.NT.ManagedTextLayout", true);
 ```
 
-This selects the SystemDrawing-NT measuring and drawing backend for horizontal Latin LTR rich text, including accents and grapheme-safe forced wrapping. The PDF path uses the existing RDL hard-page paginator and NT vector printing, not Aspose, PDFium or an HTML-to-PDF conversion. The native WinForms viewer shares the layout and drawing backend. The legacy Windows path is unchanged unless explicitly enabled. RTL/complex scripts, rotated text, selection/search highlighting, PDF document maps and legacy PDF options are not yet supported; this is an experimental path, not a parity claim. See the managed report CI job for actual RDLC PDF and viewer checks.
+This selects the SystemDrawing-NT measuring and drawing backend for horizontal Latin LTR rich text, including accents and grapheme-safe forced wrapping. The PDF path uses the existing RDL hard-page paginator and NT vector printing, not Aspose, PDFium or an HTML-to-PDF conversion. The native WinForms viewer shares the layout and drawing backend. The legacy Windows path is unchanged unless explicitly enabled. RTL/complex scripts, rotated text, selection/search highlighting, PDF document maps, hyperlinks/bookmarks and legacy PDF options are not yet supported; this is an experimental path, not a parity claim. See the managed report CI job for actual RDLC PDF and viewer checks.
 
+
+The managed PDF is generated entirely by NT. Poppler utilities are used only by the Linux CI job to independently verify searchable output and page count; they are not referenced, shipped, or invoked by the product.
