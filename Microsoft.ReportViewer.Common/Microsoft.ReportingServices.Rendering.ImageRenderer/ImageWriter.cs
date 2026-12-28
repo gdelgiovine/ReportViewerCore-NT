@@ -585,6 +585,13 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal static void GetScreenDpi(out int dpiX, out int dpiY)
 		{
+			if (!OperatingSystem.IsWindows())
+			{
+				// No device context outside Windows: report the standard screen resolution.
+				dpiX = 96;
+				dpiY = 96;
+				return;
+			}
 			using (Bitmap image = new Bitmap(2, 2))
 			{
 				using (System.Drawing.Graphics graphics = System.Drawing.Graphics.FromImage(image))
