@@ -83,8 +83,10 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				m_graphicsBase.Dispose();
 				m_graphicsBase = null;
 			}
-			System.Drawing.Graphics graphics = CreateMetafileGraphics();
-			IntPtr hdc = graphics.GetHdc();
+			// Outside Windows there is no device context: the managed metafile ignores the reference handle and
+			// records against its 96 dpi display reference device.
+			System.Drawing.Graphics graphics = OperatingSystem.IsWindows() ? CreateMetafileGraphics() : null;
+			IntPtr hdc = graphics != null ? graphics.GetHdc() : IntPtr.Zero;
 			EmfType emfType = EmfType.EmfPlusOnly;
 			if (outputFormat == PaginationSettings.FormatEncoding.EMF)
 			{
@@ -103,12 +105,12 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			}
 			finally
 			{
-				if (hdc != IntPtr.Zero)
-				{
-					graphics.ReleaseHdc(hdc);
-				}
 				if (graphics != null)
 				{
+					if (hdc != IntPtr.Zero)
+					{
+						graphics.ReleaseHdc(hdc);
+					}
 					graphics.Dispose();
 					graphics = null;
 				}
