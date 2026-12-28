@@ -16,8 +16,11 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		internal const char StreamNameSeparator = '_';
 
 		private Graphics m_graphics;
-        private ManagedPdfPages m_managedPdf;
-        private System.Drawing.Drawing2D.GraphicsState m_textClip;
+		private ManagedPdfPages m_managedPdf;
+		private System.Drawing.Drawing2D.GraphicsState m_textClip;
+
+		// Mirrors PaginationSettings.UseManagedText so pages are drawn on a managed SystemDrawing-NT surface.
+		internal bool ManagedMode { get; set; }
 
         internal void UseManagedPdf(string name)
         {
@@ -143,7 +146,8 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				m_graphics = new MetafileGraphics(dpiX, dpiY);
 			}
 			m_commonGraphics = m_graphics;
-            m_managedPdf?.Start();
+			m_graphics.ManagedMode = ManagedMode;
+			m_managedPdf?.Start();
 		}
 
 		internal override void BeginPage(float pageWidth, float pageHeight)

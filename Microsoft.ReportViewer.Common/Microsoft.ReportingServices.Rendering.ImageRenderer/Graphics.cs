@@ -33,15 +33,23 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
             m_graphicsBase = null; // PdfPrintController owns the borrowed page.
         }
 
-        protected override bool UseManagedSurface => m_managedSurface;
+		protected override bool UseManagedSurface => m_managedSurface;
 
-        private bool m_managedSurface;
+		protected bool m_managedSurface;
+
+		// When set, pages are rendered onto a managed SystemDrawing-NT bitmap instead of a GDI DIB
+		// section, so the managed text backend can draw on a managed surface on every platform.
+		internal bool ManagedMode { get; set; }
+
+		private Bitmap m_managedBitmap;
 
 		private Bitmap m_firstImage;
 
 		protected Win32ObjectSafeHandle m_hBitmap;
 
 		protected Win32DCSafeHandle m_hdcBitmap;
+
+		private IntPtr m_hOldBitmap;
 
 		private static ImageCodecInfo[] m_encoders = GetGdiImageEncoders();
 
@@ -75,6 +83,11 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				m_hBitmap.Close();
 				m_hBitmap = null;
 			}
+			if (m_managedBitmap != null)
+			{
+				m_managedBitmap.Dispose();
+				m_managedBitmap = null;
+			}
 			base.Dispose(disposing);
 		}
 
@@ -84,7 +97,24 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			bool flag = true;
 			try
 			{
-				bitmap = System.Drawing.Image.FromHbitmap(m_hBitmap.Handle);
+				if (m_managedBitmap != null)
+				{
+					bitmap = m_managedBitmap;
+					flag = false;
+				}
+				else
+				{
+					// FromHbitmap uses GetDIBits, which fails (giving a blank bitmap) while the DIB section is still selected into its DC.
+					IntPtr hOldBitmap = Microsoft.ReportingServices.Rendering.RichText.Win32.SelectObject(m_hdcBitmap.Handle, m_hOldBitmap);
+					try
+					{
+						bitmap = System.Drawing.Image.FromHbitmap(m_hBitmap.Handle);
+					}
+					finally
+					{
+						Microsoft.ReportingServices.Rendering.RichText.Win32.SelectObject(m_hdcBitmap.Handle, hOldBitmap);
+					}
+				}
 				switch (outputFormat)
 				{
 				case PaginationSettings.FormatEncoding.BMP:
@@ -103,6 +133,10 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					if (m_firstImage == null)
 					{
 						m_firstImage = bitmap;
+						if (ReferenceEquals(bitmap, m_managedBitmap))
+						{
+							m_managedBitmap = null;
+						}
 						flag = false;
 						m_encoderParameters = new EncoderParameters(2);
 						m_encoderParameters.Param[0] = new EncoderParameter(Encoder.SaveFlag, 18L);
@@ -152,6 +186,17 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				m_hBitmap.Close();
 				m_hBitmap = null;
 			}
+			m_hOldBitmap = IntPtr.Zero;
+			if (m_managedBitmap != null)
+			{
+				m_managedBitmap.Dispose();
+				m_managedBitmap = null;
+			}
+			if (ManagedMode)
+			{
+				NewManagedPage(pageWidth, pageHeight);
+				return;
+			}
 			IntPtr intPtr = IntPtr.Zero;
 			try
 			{
@@ -163,7 +208,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				IntPtr ppvBits = IntPtr.Zero;
 				m_hBitmap = Microsoft.ReportingServices.Rendering.RichText.Win32.CreateDIBSection(m_hdcBitmap, ref pbmi, 0u, ref ppvBits, IntPtr.Zero, 0u);
 				HandleError(m_hBitmap);
-				Microsoft.ReportingServices.Rendering.RichText.Win32.SelectObject(m_hdcBitmap, m_hBitmap);
+				m_hOldBitmap = Microsoft.ReportingServices.Rendering.RichText.Win32.SelectObject(m_hdcBitmap.Handle, m_hBitmap.Handle);
 				m_graphicsBase = System.Drawing.Graphics.FromHdc(m_hdcBitmap.Handle);
 				SetGraphicsProperties(m_graphicsBase);
 				m_graphicsBase.Clear(Color.White);
@@ -189,6 +234,18 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					Microsoft.ReportingServices.Rendering.RichText.Win32.ReleaseDC(IntPtr.Zero, intPtr);
 				}
 			}
+		}
+
+		private void NewManagedPage(float pageWidth, float pageHeight)
+		{
+			int width = Math.Max(1, ConvertToPixels(pageWidth));
+			int height = Math.Max(1, ConvertToPixels(pageHeight));
+			m_managedBitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+			m_managedBitmap.SetResolution(base.DpiX, base.DpiY);
+			m_graphicsBase = System.Drawing.Graphics.FromImage(m_managedBitmap);
+			m_managedSurface = true;
+			SetGraphicsProperties(m_graphicsBase);
+			m_graphicsBase.Clear(Color.White);
 		}
 
 		private void HandleError(Win32DCSafeHandle handle)

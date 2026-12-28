@@ -78,9 +78,30 @@ jobs:
           pdftotext -layout large.pdf large.txt
           grep -F 'NT row 00001' large.txt
           grep -F 'NT row 10000' large.txt
+      - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc formats formats
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y file imagemagick
+          file formats/report.png | grep -F 'PNG image data'
+          file formats/report.jpg | grep -F 'JPEG image data'
+          file formats/report.gif | grep -F 'GIF image data'
+          file formats/report.bmp | grep -F 'PC bitmap'
+          file formats/report.tif | grep -F 'TIFF image data'
+          test "$(identify formats/report-multipage.tif | wc -l)" -eq 5
+          file formats/report.xls | grep -F 'Composite Document File V2 Document'
+          file formats/report.doc | grep -F 'Composite Document File V2 Document'
+          unzip -t formats/report.xlsx
+          unzip -l formats/report.xlsx | grep -F 'xl/workbook.xml'
+          unzip -t formats/report.docx
+          unzip -l formats/report.docx | grep -F 'word/document.xml'
+          grep -F 'NT caffè office' formats/report.csv
+          grep -i -F 'MIME-Version' formats/report.mht
+          grep -F 'NT caffè office' formats/report.mht
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rdl-pdf-${{ matrix.os }}
-          path: '*.pdf'
+          path: |
+            *.pdf
+            formats/*
           if-no-files-found: ignore

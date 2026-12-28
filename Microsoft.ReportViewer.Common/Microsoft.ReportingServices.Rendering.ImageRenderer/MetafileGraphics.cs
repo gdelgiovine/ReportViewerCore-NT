@@ -98,6 +98,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					m_metafile = new Metafile(stream, hdc, rect, MetafileFrameUnit.GdiCompatible, emfType);
 					m_graphicsBase = System.Drawing.Graphics.FromImage(m_metafile);
 					Graphics.SetGraphicsProperties(m_graphicsBase);
+					m_managedSurface = ManagedMode;
 				});
 			}
 			finally
