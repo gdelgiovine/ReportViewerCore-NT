@@ -32,6 +32,9 @@ namespace Microsoft.ReportingServices.Rendering.Utilities
 
         private const uint DifatSector = 0xFFFFFFFCu;
 
+        // ENDOFCHAIN marks header/directory sector fields that have no sector (MS-CFB 2.2); FREESECT is only for FAT entries.
+        private const int NoSector = unchecked((int)EndOfChain);
+
         internal static byte[] ReadAll(Stream source)
         {
             if (source == null)
@@ -197,9 +200,9 @@ namespace Microsoft.ReportingServices.Rendering.Utilities
             LittleEndian.PutInt(header, 48, directoryFirstSector);
             LittleEndian.PutInt(header, 52, 0);
             LittleEndian.PutInt(header, 56, MiniStreamCutoff);
-            LittleEndian.PutInt(header, 60, miniFatSectorCount > 0 ? miniFatFirstSector : -1);
+            LittleEndian.PutInt(header, 60, miniFatSectorCount > 0 ? miniFatFirstSector : NoSector);
             LittleEndian.PutInt(header, 64, miniFatSectorCount);
-            LittleEndian.PutInt(header, 68, difatSectorCount > 0 ? difatFirstSector : -1);
+            LittleEndian.PutInt(header, 68, difatSectorCount > 0 ? difatFirstSector : NoSector);
             LittleEndian.PutInt(header, 72, difatSectorCount);
             for (int slot = 0; slot < 109; slot++)
             {
@@ -288,7 +291,7 @@ namespace Microsoft.ReportingServices.Rendering.Utilities
             LittleEndian.PutInt(directory, offset + 76, child);
             byte[] clsidBytes = clsid.ToByteArray();
             Buffer.BlockCopy(clsidBytes, 0, directory, offset + 80, clsidBytes.Length);
-            LittleEndian.PutInt(directory, offset + 116, startSector);
+            LittleEndian.PutInt(directory, offset + 116, startSector < 0 ? NoSector : startSector);
             LittleEndian.PutInt(directory, offset + 120, size);
             LittleEndian.PutInt(directory, offset + 124, 0);
         }

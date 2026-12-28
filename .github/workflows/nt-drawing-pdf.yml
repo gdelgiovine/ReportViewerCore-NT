@@ -90,27 +90,33 @@ jobs:
           file formats/report.bmp | grep -F 'PC bitmap'
           file formats/report.tif | grep -F 'TIFF image data'
           test "$(identify formats/report-multipage.tif | wc -l)" -eq 5
-          file formats/report.xls | grep -F 'Composite Document File V2 Document'
-          file formats/report.doc | grep -F 'Composite Document File V2 Document'
+          test "$(head -c 8 formats/report.xls | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
+          test "$(head -c 8 formats/report.doc | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
+          file formats/report.xls | grep -E 'CDFV2|Composite Document File V2'
+          file formats/report.doc | grep -E 'CDFV2|Composite Document File V2'
           unzip -t formats/report.xlsx
           unzip -l formats/report.xlsx | grep -F 'xl/workbook.xml'
           unzip -t formats/report.docx
           unzip -l formats/report.docx | grep -F 'word/document.xml'
           grep -F 'NT caffè office' formats/report.csv
-          grep -i -F 'MIME-Version' formats/report.mht
-          grep -F 'NT caffè office' formats/report.mht
+          grep -a -F 'MIME-Version' formats/report.mht
+          awk '/^Content-Transfer-Encoding: base64/{f=1;next} f&&/^------/{exit} f' formats/report.mht | base64 -d > formats/report-mht.html
+          grep -o -E 'NT caff(è|&#232;) office' formats/report-mht.html
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Content.rdlc formats formats-content
       - if: runner.os == 'Linux'
         run: |
           file formats-content/report.png | grep -F 'PNG image data'
           file formats-content/report.tif | grep -F 'TIFF image data'
           test "$(identify formats-content/report-multipage.tif | wc -l)" -eq 5
-          file formats-content/report.xls | grep -F 'Composite Document File V2 Document'
-          file formats-content/report.doc | grep -F 'Composite Document File V2 Document'
+          test "$(head -c 8 formats-content/report.xls | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
+          test "$(head -c 8 formats-content/report.doc | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
+          file formats-content/report.xls | grep -E 'CDFV2|Composite Document File V2'
+          file formats-content/report.doc | grep -E 'CDFV2|Composite Document File V2'
           unzip -l formats-content/report.xlsx | grep -F 'xl/media/'
           unzip -l formats-content/report.docx | grep -F 'word/media/'
-          grep -F 'NT content frame' formats-content/report.mht
-          grep -i -F 'image/png' formats-content/report.mht
+          awk '/^Content-Transfer-Encoding: base64/{f=1;next} f&&/^------/{exit} f' formats-content/report.mht | base64 -d > formats-content/report-mht.html
+          grep -o -F 'NT content frame' formats-content/report-mht.html
+          test "$(grep -a -c 'Content-Type: image/png' formats-content/report.mht)" -ge 2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
