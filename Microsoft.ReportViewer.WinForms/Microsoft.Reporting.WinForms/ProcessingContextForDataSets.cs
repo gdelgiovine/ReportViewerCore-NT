@@ -39,7 +39,7 @@ namespace Microsoft.Reporting.WinForms
 		{
 			if (!OperatingSystem.IsWindows())
 				return Environment.UserName;
-			using var identity = WindowsIdentity.GetCurrent();
+			using var identity = global::System.Security.Principal.WindowsIdentity.GetCurrent();
 			return identity.Name;
 		}
 
