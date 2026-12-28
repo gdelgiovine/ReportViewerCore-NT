@@ -27,10 +27,20 @@ namespace Microsoft.Reporting.WinForms
 		internal override bool CanShareDataSets => false;
 
 		public ProcessingContextForDataSets(PreviewItemContext reportContext, ParameterInfoCollection parameters, IEnumerable dataSources, ReportProcessing.OnDemandSubReportCallback subReportCallback, LocalDataRetrievalFromDataSet.GetSubReportDataSetCallback subReportInfoCallback, IGetResource getResourceFunction, IChunkFactory chunkFactory, ReportRuntimeSetup reportRuntimeSetup, CreateAndRegisterStream createStreamCallback)
-			: base(reportContext, System.Security.Principal.WindowsIdentity.GetCurrent().Name, parameters, subReportCallback, getResourceFunction, chunkFactory, ReportProcessing.ExecutionType.Live, Thread.CurrentThread.CurrentCulture, UserProfileState.Both, UserProfileState.None, reportRuntimeSetup, createStreamCallback, isHistorySnapshot: false, new ViewerJobContextImpl(), new ViewerExtensionFactory(), DataProtectionLocal.Instance)
+			: base(reportContext, GetReportUserName(), parameters, subReportCallback, getResourceFunction, chunkFactory, ReportProcessing.ExecutionType.Live, Thread.CurrentThread.CurrentCulture, UserProfileState.Both, UserProfileState.None, reportRuntimeSetup, createStreamCallback, isHistorySnapshot: false, new ViewerJobContextImpl(), new ViewerExtensionFactory(), DataProtectionLocal.Instance)
 		{
 			m_dataSources = dataSources;
 			m_subReportInfoCallback = subReportInfoCallback;
+		}
+
+		// The report user ID is a display/processing value, not an authorization check.
+		// Preserve DOMAIN\\user on Windows; use the same portable identity as the NETCore viewer elsewhere.
+		private static string GetReportUserName()
+		{
+			if (!OperatingSystem.IsWindows())
+				return Environment.UserName;
+			using var identity = WindowsIdentity.GetCurrent();
+			return identity.Name;
 		}
 
 		internal override ReportProcessing.ProcessingContext CreateInternalProcessingContext(string chartName, Microsoft.ReportingServices.ReportProcessing.Report report, ErrorContext errorContext, DateTime executionTime, UserProfileState allowUserProfileState, bool isHistorySnapshot, bool snapshotProcessing, bool processWithCachedData, ReportProcessing.GetReportChunk getChunkCallback, ReportProcessing.CreateReportChunk cacheDataCallback)
