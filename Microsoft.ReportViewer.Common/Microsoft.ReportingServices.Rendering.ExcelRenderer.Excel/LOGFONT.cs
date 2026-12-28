@@ -2,7 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Microsoft.ReportingServices.Rendering.ExcelRenderer.Excel
 {
-	[StructLayout(LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Auto)]
+	// CharSet.Unicode (not Auto) so the layout matches LOGFONTW on every platform: outside
+	// Windows, CharSet.Auto would marshal lfFaceName as ANSI and change the structure size.
+	[StructLayout(LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
 	internal class LOGFONT
 	{
 		public int lfHeight;

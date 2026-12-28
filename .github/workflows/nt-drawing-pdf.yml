@@ -99,6 +99,18 @@ jobs:
           grep -F 'NT caffè office' formats/report.csv
           grep -i -F 'MIME-Version' formats/report.mht
           grep -F 'NT caffè office' formats/report.mht
+      - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Content.rdlc formats formats-content
+      - if: runner.os == 'Linux'
+        run: |
+          file formats-content/report.png | grep -F 'PNG image data'
+          file formats-content/report.tif | grep -F 'TIFF image data'
+          test "$(identify formats-content/report-multipage.tif | wc -l)" -eq 5
+          file formats-content/report.xls | grep -F 'Composite Document File V2 Document'
+          file formats-content/report.doc | grep -F 'Composite Document File V2 Document'
+          unzip -l formats-content/report.xlsx | grep -F 'xl/media/'
+          unzip -l formats-content/report.docx | grep -F 'word/media/'
+          grep -F 'NT content frame' formats-content/report.mht
+          grep -i -F 'image/png' formats-content/report.mht
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,4 +118,5 @@ jobs:
           path: |
             *.pdf
             formats/*
+            formats-content/*
           if-no-files-found: ignore

@@ -160,7 +160,7 @@ Verified by the managed report CI job on Windows and Linux, using real RDLC repo
 - embedded images, including PNG images with alpha, are drawn as image XObjects with a soft mask (`/SMask`) for transparency;
 - charts are produced by the existing charting code and embedded as images;
 - the managed and the legacy renderer agree on page count and on the number of rendered text runs;
-- the `formats` mode exports PNG, JPEG, GIF, BMP, TIFF, multi-page TIFF, EMF (Windows only), XLS, XLSX, DOC, DOCX, MHTML and CSV, validates each payload and writes it to disk; the Linux CI job then checks the files with `file`, `identify`, `unzip` and `grep`, and the CFB writer output has been verified byte for byte with Windows `StgOpenStorage`.
+- the `formats` mode exports PNG, JPEG, GIF, BMP, TIFF, multi-page TIFF, EMF (Windows only), XLS, XLSX, DOC, DOCX, MHTML and CSV for both `Report.rdlc` and `Content.rdlc` (images and chart included), validates each payload and writes it to disk; the Linux CI job then checks the files with `file`, `identify`, `unzip` and `grep`, and the CFB writer output has been verified byte for byte with Windows `StgOpenStorage`.
 
 RTL/complex scripts, rotated text, selection/search highlighting, PDF document maps, hyperlinks/bookmarks and legacy PDF options are not yet supported; this is an experimental path, not a parity claim. RDL style transparency (`#AARRGGBB` colors, `Transparency` and `BackgroundImageTransparency`) is rejected by the report validator or ignored by the renderer in both the managed and the legacy path; only alpha inside images is honored. The `large` mode renders 10,000 rows and prints render time and peak working set for both renderers.
 
