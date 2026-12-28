@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -40,7 +41,7 @@ sealed partial class PdfFacts
         }
         return new PdfFacts
         {
-            Pages = Count(text, Page()),
+            Pages = CountPages(text),
             Fonts = Count(text, BaseFont()),
             EmbeddedFonts = Count(text, EmbeddedFontFile()),
             SubsetFonts = Count(text, SubsetBaseFont()),
@@ -61,6 +62,22 @@ sealed partial class PdfFacts
 
     private static int Count(string text, Regex regex) => regex.Matches(text).Count;
 
+    // Incremental updates repeat objects (a rewritten page appears twice), so count distinct page object numbers.
+    private static int CountPages(string text)
+    {
+        var ids = new HashSet<int>();
+        var headers = ObjectHeader().Matches(text);
+        for (int i = 0; i < headers.Count; i++)
+        {
+            int start = headers[i].Index + headers[i].Length;
+            int end = i + 1 < headers.Count ? headers[i + 1].Index : text.Length;
+            if (end <= start || !Page().IsMatch(text.AsSpan(start, end - start)))
+                continue;
+            ids.Add(int.Parse(headers[i].Groups["num"].Value, CultureInfo.InvariantCulture));
+        }
+        return ids.Count;
+    }
+
     private static bool TryInflate(ReadOnlySpan<byte> data, out string content)
     {
         try
@@ -79,6 +96,7 @@ sealed partial class PdfFacts
     }
 
     [GeneratedRegex(@"/Type\s*/Page(?!s)")] private static partial Regex Page();
+    [GeneratedRegex(@"(?m)^(?<num>\d+)\s+0\s+obj\b")] private static partial Regex ObjectHeader();
     [GeneratedRegex(@"/BaseFont\s*/")] private static partial Regex BaseFont();
     [GeneratedRegex(@"/FontFile\d?\b")] private static partial Regex EmbeddedFontFile();
     [GeneratedRegex(@"/BaseFont\s*/[A-Z]{6}\+")] private static partial Regex SubsetBaseFont();
