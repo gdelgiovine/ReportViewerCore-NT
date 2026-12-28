@@ -193,6 +193,24 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void Render(Graphics g, RectangleF rectangle, PointF offset, IEnumerable<RTSelectionHighlight> highlights, bool unitsInMM)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                if (highlights != null)
+                {
+                    using var enumerator = highlights.GetEnumerator();
+                    if (enumerator.MoveNext())
+                        throw new NotSupportedException("Managed report highlighting is not yet implemented.");
+                }
+                var state = g.Save();
+                try
+                {
+                    g.SetClip(rectangle, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    TextBox.Render(RTTextbox, RTParagraphs, new Win32DCSafeHandle(g), FontCache,
+                        offset, rectangle, m_dpi, unitsInMM);
+                }
+                finally { g.Restore(state); }
+                return;
+            }
 			List<Paragraph> rTParagraphs = RTParagraphs;
 			if (rTParagraphs == null || rTParagraphs.Count == 0)
 			{
@@ -1131,3 +1149,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

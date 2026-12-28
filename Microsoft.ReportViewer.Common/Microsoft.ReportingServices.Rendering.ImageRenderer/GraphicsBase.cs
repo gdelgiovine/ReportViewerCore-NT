@@ -125,12 +125,17 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		internal Win32DCSafeHandle GetHdc()
 		{
 			ReleaseHdc();
-			Hdc = new Win32DCSafeHandle(m_graphicsBase.GetHdc(), ownsHandle: false);
+			Hdc = ManagedTextLayout.Enabled ? new Win32DCSafeHandle(m_graphicsBase) : new Win32DCSafeHandle(m_graphicsBase.GetHdc(), ownsHandle: false);
 			return Hdc;
 		}
 
 		internal void ReleaseHdc()
 		{
+            if (Hdc.ManagedGraphics != null)
+            {
+                Hdc = Win32DCSafeHandle.Zero;
+                return;
+            }
 			if (!Hdc.IsInvalid)
 			{
 				m_graphicsBase.ReleaseHdc();
@@ -149,3 +154,4 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		}
 	}
 }
+

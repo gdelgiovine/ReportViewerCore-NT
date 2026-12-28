@@ -90,7 +90,7 @@ namespace Microsoft.Reporting.WinForms
 				return;
 			}
 			Underline underline = null;
-			if (run.UnderlineHeight > 0)
+			if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
 			{
 				underline = new Underline(run, hdc, fontCache, layoutRectangle, x, baselineY, writingMode);
 			}
@@ -172,7 +172,7 @@ namespace Microsoft.Reporting.WinForms
 			if (!string.IsNullOrEmpty(run.Text))
 			{
 				Underline underline = null;
-				if (run.UnderlineHeight > 0)
+				if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
 				{
 					underline = new Underline(run, hdc, fontCache, layoutRectangle, x, baselineY, WritingMode);
 				}
@@ -649,3 +649,4 @@ namespace Microsoft.Reporting.WinForms
 		}
 	}
 }
+

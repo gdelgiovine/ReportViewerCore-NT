@@ -154,6 +154,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void Render(TextBox textBox, List<Paragraph> paragraphs, Graphics g, FontCache fontCache, PointF offset, RectangleF layoutRectangle)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                Render(textBox, paragraphs, new Win32DCSafeHandle(g), fontCache, offset, layoutRectangle, g.DpiX);
+                return;
+            }
 			float dpiX = g.DpiX;
 			Rectangle deviceClip = RevertingDeviceContext.GetDeviceClipBounds(g, null);
 			Win32DCSafeHandle win32DCSafeHandle = new Win32DCSafeHandle(g.GetHdc(), ownsHandle: false);
@@ -195,7 +200,16 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				layoutRectangle2 = new Rectangle(ConvertToPixels(layoutRectangle.X, dpiX), ConvertToPixels(layoutRectangle.Y, dpiX), ConvertToPixels(layoutRectangle.Width, dpiX), ConvertToPixels(layoutRectangle.Height, dpiX));
 				point = new Point(ConvertToPixels(offset.X, dpiX), ConvertToPixels(offset.Y, dpiX));
 			}
-			uint fMode = Win32.SetTextAlign(hdc, 24u);
+			if (ManagedTextLayout.Enabled)
+            {
+                if (textBox.VerticalText) throw new NotSupportedException("Managed vertical report text is not implemented.");
+                fontCache.WritingMode = textBox.TextBoxProps.WritingMode;
+                int managedOffsetY = point.Y;
+                foreach (Paragraph paragraph in paragraphs)
+                    RenderParagraph(textBox, paragraph, hdc, fontCache, point.X, ref managedOffsetY, layoutRectangle2, dpiX);
+                return;
+            }
+            uint fMode = Win32.SetTextAlign(hdc, 24u);
 			int iBkMode = Win32.SetBkMode(hdc, 1);
 			Win32ObjectSafeHandle win32ObjectSafeHandle = Win32.SelectObject(hdc, Win32ObjectSafeHandle.Zero);
 			try
@@ -375,7 +389,9 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 							{
 								if (graphics == null)
 								{
-									graphics = Graphics.FromHdc(hdc.Handle);
+									if (ManagedTextLayout.Enabled)
+                                        throw new NotSupportedException("Managed report text highlighting is not yet implemented.");
+                                    graphics = Graphics.FromHdc(hdc.Handle);
 								}
 								RenderHighlightedTextRun(textBox, paragraph, textRun2, prevRun, hdc, graphics, fontCache, dpiX, num5, offsetY, baselineY, height, layoutRectangle, width, prevRunWidth, prevRunX, flag2, textLine.LastLine);
 							}
@@ -530,6 +546,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void DrawTextRun(TextRun run, Win32DCSafeHandle hdc, FontCache fontCache, int x, int baselineY, Underline underline)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
+                return;
+            }
 			uint crColor = 0u;
 			try
 			{
@@ -554,6 +575,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void ExtDrawTextRun(TextRun run, Win32DCSafeHandle hdc, FontCache fontCache, int x, int baselineY, Underline underline)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
+                return;
+            }
 			uint crColor = 0u;
 			try
 			{
@@ -666,3 +692,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

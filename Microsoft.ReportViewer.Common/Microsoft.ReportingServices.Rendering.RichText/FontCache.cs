@@ -18,6 +18,22 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		private Dictionary<string, CachedFont> m_fontDict;
 
 		private readonly float m_dpi;
+        private Bitmap m_measureBitmap;
+        private Graphics m_measureGraphics;
+        internal Graphics ManagedMeasureGraphics
+        {
+            get
+            {
+                if (m_measureGraphics == null)
+                {
+                    m_measureBitmap = new Bitmap(1, 1);
+                    m_measureBitmap.SetResolution(m_dpi, m_dpi);
+                    m_measureGraphics = Graphics.FromImage(m_measureBitmap);
+                    m_measureGraphics.PageUnit = GraphicsUnit.Pixel;
+                }
+                return m_measureGraphics;
+            }
+        }
 
 		private Win32ObjectSafeHandle m_selectedFont = Win32ObjectSafeHandle.Zero;
 
@@ -86,7 +102,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		internal FontCache(float dpi, bool useEmSquare)
 			: this(dpi)
 		{
-			m_useEmSquare = useEmSquare;
+			m_useEmSquare = useEmSquare && !ManagedTextLayout.Enabled;
 		}
 
 		private void Dispose(bool disposing)
@@ -103,7 +119,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				}
 				m_fontDict = null;
 			}
-			ResetGraphics();
+            m_measureGraphics?.Dispose();
+            m_measureGraphics = null;
+            m_measureBitmap?.Dispose();
+            m_measureBitmap = null;
+            ResetGraphics();
 		}
 
 		public void Dispose()
@@ -179,8 +199,10 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			bool italic = textRun.Italic;
 			bool lineThrough = textRun.TextDecoration == RPLFormat.TextDecorations.LineThrough;
 			cachedFont.Font = CreateGdiPlusFont(fontFamily, textRun.FontSize, ref bold, ref italic, lineThrough, underLine: false);
-			int num = 0;
-			if (UseEmSquare)
+            if (ManagedTextLayout.Enabled)
+                return cachedFont;
+            int num = 0;
+            if (UseEmSquare)
 			{
 				int emHeight = cachedFont.Font.FontFamily.GetEmHeight(cachedFont.Font.Style);
 				cachedFont.ScaleFactor = (float)emHeight / fontSize;
@@ -294,6 +316,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void SelectFontObject(Win32DCSafeHandle hdc, Win32ObjectSafeHandle hFont)
 		{
+            if (ManagedTextLayout.Enabled) return;
 			if (hdc != m_selectedHdc)
 			{
 				m_selectedHdc = hdc;
@@ -647,3 +670,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

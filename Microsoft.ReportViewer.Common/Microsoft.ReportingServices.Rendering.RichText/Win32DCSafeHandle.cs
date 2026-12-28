@@ -10,6 +10,14 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		public IntPtr Handle => handle;
 
+        // Borrowed surface; zero native handle, never release through Win32.
+        internal System.Drawing.Graphics ManagedGraphics { get; }
+
+        internal Win32DCSafeHandle(System.Drawing.Graphics graphics) : base(false)
+        {
+            ManagedGraphics = graphics ?? throw new ArgumentNullException(nameof(graphics));
+        }
+
 		public static Win32DCSafeHandle Zero => m_zero;
 
 		public Win32DCSafeHandle()
@@ -39,3 +47,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

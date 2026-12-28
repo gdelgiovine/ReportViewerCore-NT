@@ -101,6 +101,18 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		private void Initialize(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                FontFamily family = m_font.FontFamily;
+                FontStyle style = m_font.Style & (FontStyle.Bold | FontStyle.Italic);
+                float scale = m_font.SizeInPoints * fontCache.Dpi / 72f / family.GetEmHeight(style);
+                m_textMetric.tmAscent = (int)Math.Ceiling(family.GetCellAscent(style) * scale);
+                m_textMetric.tmDescent = (int)Math.Ceiling(family.GetCellDescent(style) * scale);
+                m_textMetric.tmHeight = m_textMetric.tmAscent + m_textMetric.tmDescent;
+                m_textMetric.tminternalLeading = Math.Max(0, m_textMetric.tmHeight - (int)Math.Round(m_font.SizeInPoints * fontCache.Dpi / 72f));
+                m_initialized = true;
+                return;
+            }
 			fontCache.SelectFontObject(hdc, m_hfont);
 			Win32.GetTextMetrics(hdc, out m_textMetric);
 			if (ScaleFactor != 1f)
@@ -155,3 +167,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

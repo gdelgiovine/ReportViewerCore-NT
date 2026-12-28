@@ -253,7 +253,12 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			{
 				array[i] = (byte)m_logicalRuns[i].ScriptAnalysis.s.uBidiLevel;
 			}
-			int num = Win32.ScriptLayout(count, array, null, array2);
+			int num = 0;
+            if (ManagedTextLayout.Enabled)
+            {
+                for (int i = 0; i < count; i++) array2[i] = i;
+            }
+            else num = Win32.ScriptLayout(count, array, null, array2);
 			if (Win32.Failed(num))
 			{
 				Marshal.ThrowExceptionForHR(num);
@@ -305,3 +310,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

@@ -16,6 +16,13 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		internal const char StreamNameSeparator = '_';
 
 		private Graphics m_graphics;
+        private ManagedPdfPages m_managedPdf;
+        private System.Drawing.Drawing2D.GraphicsState m_textClip;
+
+        internal void UseManagedPdf(string name)
+        {
+            m_managedPdf = new ManagedPdfPages(m_outputStream, name);
+        }
 
 		private Dictionary<string, System.Drawing.Image> m_cachedImages = new Dictionary<string, System.Drawing.Image>();
 
@@ -51,6 +58,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		{
 			get
 			{
+				if (m_managedPdf != null) return false;
 				if (OutputFormat != PaginationSettings.FormatEncoding.EMFPLUS)
 				{
 					return OutputFormat == PaginationSettings.FormatEncoding.EMF;
@@ -102,8 +110,14 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					}
 					m_brushes = null;
 				}
-				if (m_graphics != null)
-				{
+                if (m_managedPdf != null)
+                {
+                    m_graphics?.DetachManagedPage();
+                    m_managedPdf.Dispose();
+                    m_managedPdf = null;
+                }
+                if (m_graphics != null)
+                {
 					m_graphics.Dispose();
 					m_graphics = null;
 				}
@@ -129,10 +143,16 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 				m_graphics = new MetafileGraphics(dpiX, dpiY);
 			}
 			m_commonGraphics = m_graphics;
+            m_managedPdf?.Start();
 		}
 
 		internal override void BeginPage(float pageWidth, float pageHeight)
 		{
+            if (m_managedPdf != null)
+            {
+                m_graphics.AttachManagedPage(m_managedPdf.BeginPage(pageWidth, pageHeight));
+                return;
+            }
 			if (!IsEmf)
 			{
 				m_graphics.NewPage(pageWidth, pageHeight, m_commonGraphics.DpiX, m_commonGraphics.DpiY);
@@ -314,7 +334,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					throw new NotSupportedException();
 				}
 				Underline underline = null;
-				if (run.UnderlineHeight > 0)
+				if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
 				{
 					underline = new Underline(run, hdc, fontCache, layoutRectangle, pointPosition.X, baselineY, writingMode);
 				}
@@ -331,15 +351,48 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal override void EndPage()
 		{
+            if (m_managedPdf != null)
+            {
+                m_graphics.DetachManagedPage();
+                m_managedPdf.EndPage();
+                return;
+            }
 			m_graphics.ReleaseCachedHdc(releaseHdc: true);
 			m_graphics.Save(m_outputStream, OutputFormat);
 		}
 
 		internal override void EndReport()
 		{
+            if (m_managedPdf != null)
+            {
+                m_managedPdf.Finish();
+                m_outputStream.Flush();
+                return;
+            }
 			m_graphics.EndReport(OutputFormat);
 			m_outputStream.Flush();
 		}
+
+        internal override void ProcessAction(string uniqueName, RPLActionInfo actionInfo, RectangleF position)
+        {
+            if (m_managedPdf != null && actionInfo != null)
+                throw new NotSupportedException("Managed PDF hyperlinks and report actions are not yet implemented.");
+            base.ProcessAction(uniqueName, actionInfo, position);
+        }
+
+        internal override void ProcessAction(string uniqueName, RPLActionInfoWithImageMap actionInfo, RectangleF position)
+        {
+            if (m_managedPdf != null && actionInfo != null)
+                throw new NotSupportedException("Managed PDF image-map actions are not yet implemented.");
+            base.ProcessAction(uniqueName, actionInfo, position);
+        }
+
+        internal override void ProcessBookmark(string uniqueName, PointF point)
+        {
+            if (m_managedPdf != null)
+                throw new NotSupportedException("Managed PDF bookmarks are not yet implemented.");
+            base.ProcessBookmark(uniqueName, point);
+        }
 
 		internal override void FillPolygon(Color color, PointF[] polygon)
 		{
@@ -444,6 +497,15 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal override void ClipTextboxRectangle(Win32DCSafeHandle hdc, RectangleF position)
 		{
+            if (m_managedPdf != null)
+            {
+                var surface = hdc.ManagedGraphics;
+                m_textClip = surface.Save();
+                surface.SetClip(new RectangleF(ConvertToPixels(position.X), ConvertToPixels(position.Y),
+                    ConvertToPixels(position.Width + HalfPixelWidthX), ConvertToPixels(position.Height + HalfPixelWidthY)),
+                    System.Drawing.Drawing2D.CombineMode.Intersect);
+                return;
+            }
 			if (m_bodyRect.X != 0 || m_bodyRect.Y != 0)
 			{
 				if (!Microsoft.ReportingServices.Rendering.RichText.Win32.GetViewportOrgEx(hdc, out m_prevViewportOrg))
@@ -499,6 +561,12 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal override void UnClipTextboxRectangle(Win32DCSafeHandle hdc)
 		{
+            if (m_managedPdf != null)
+            {
+                hdc.ManagedGraphics.Restore(m_textClip);
+                m_textClip = null;
+                return;
+            }
 			if (Microsoft.ReportingServices.Rendering.RichText.Win32.SelectClipRgn(hdc, Win32ObjectSafeHandle.Zero) == 0)
 			{
 				int lastWin32Error = Marshal.GetLastWin32Error();
@@ -538,3 +606,4 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		}
 	}
 }
+

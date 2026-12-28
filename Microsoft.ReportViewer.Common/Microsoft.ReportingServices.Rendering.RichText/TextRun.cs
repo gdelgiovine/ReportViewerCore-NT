@@ -28,11 +28,23 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		private TextRunState m_runState;
 
+        private int[] m_managedWidths;
+        private FontCache m_managedFontCache;
+
+        private void EnsureManagedMetrics(FontCache fontCache)
+        {
+            if (m_managedWidths != null && ReferenceEquals(m_managedFontCache, fontCache)) return;
+            ManagedTextLayout.Validate(m_text);
+            m_cachedFont = fontCache.GetFont(m_textRunProps, 1, false);
+            m_managedWidths = ManagedTextLayout.Measure(m_text, m_cachedFont.Font, fontCache.ManagedMeasureGraphics);
+            m_managedFontCache = fontCache;
+        }
+
 		public bool IsComplex
 		{
 			get
 			{
-				if (ScriptProperties.GetProperties(ScriptAnalysis.eScript).IsComplex)
+				if (!ManagedTextLayout.Enabled && ScriptProperties.GetProperties(ScriptAnalysis.eScript).IsComplex)
 				{
 					return true;
 				}
@@ -268,6 +280,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal int[] GetLogicalWidths(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                EnsureManagedMetrics(fontCache);
+                return m_managedWidths;
+            }
 			GlyphData glyphData = GetGlyphData(hdc, fontCache);
 			int[] array = new int[m_text.Length];
 			int num = Win32.ScriptGetLogicalWidths(ref SCRIPT_ANALYSIS, m_text.Length, glyphData.GlyphScriptShapeData.GlyphCount, glyphData.ScaledAdvances, glyphData.GlyphScriptShapeData.Clusters, glyphData.GlyphScriptShapeData.VisAttrs, array);
@@ -288,6 +305,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		internal void TerminateAt(int index)
 		{
 			m_text = m_text.Remove(index, m_text.Length - index);
+            m_managedWidths = null;
 			SCRIPT_LOGATTR[] array = new SCRIPT_LOGATTR[index];
 			Array.Copy(ScriptLogAttr, 0, array, 0, array.Length);
 			ScriptLogAttr = array;
@@ -296,6 +314,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal CachedFont GetCachedFont(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                EnsureManagedMetrics(fontCache);
+                return m_cachedFont;
+            }
 			if (m_cachedGlyphData == null)
 			{
 				ShapeAndPlace(hdc, fontCache);
@@ -309,6 +332,8 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal GlyphData GetGlyphData(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
+            if (ManagedTextLayout.Enabled)
+                throw new NotSupportedException("The managed layout exposes text ranges, not Uniscribe glyph IDs.");
 			if (m_cachedGlyphData == null)
 			{
 				ShapeAndPlace(hdc, fontCache);
@@ -327,6 +352,13 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal int GetWidth(Win32DCSafeHandle hdc, FontCache fontCache, bool isAtLineEnd)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                EnsureManagedMetrics(fontCache);
+                int width = 0;
+                foreach (int advance in m_managedWidths) width += advance;
+                return width;
+            }
 			if (m_cachedGlyphData == null)
 			{
 				ShapeAndPlace(hdc, fontCache);
@@ -355,6 +387,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void ShapeAndPlace(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                EnsureManagedMetrics(fontCache);
+                return;
+            }
 			bool verticalFont = false;
 			if (fontCache.AllowVerticalFont)
 			{
@@ -515,3 +552,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+

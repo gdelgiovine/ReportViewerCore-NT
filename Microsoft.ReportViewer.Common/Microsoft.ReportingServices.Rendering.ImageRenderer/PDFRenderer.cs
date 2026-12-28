@@ -2,6 +2,7 @@ using Microsoft.ReportingServices.Interfaces;
 using Microsoft.ReportingServices.OnDemandReportRendering;
 using Microsoft.ReportingServices.Rendering.HPBProcessing;
 using Microsoft.ReportingServices.Rendering.RPLProcessing;
+using Microsoft.ReportingServices.Rendering.RichText;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -29,6 +30,11 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		protected override void Render(Microsoft.ReportingServices.OnDemandReportRendering.Report report, NameValueCollection deviceInfo, Hashtable renderProperties, CreateAndRegisterStream createAndRegisterStream)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                RenderManaged(report, deviceInfo, renderProperties, createAndRegisterStream);
+                return;
+            }
 			PaginationSettings paginationSettings = new PaginationSettings(report, deviceInfo);
 			paginationSettings.UseEmSquare = true;
 			paginationSettings.MeasureTextDpi = 1000;
@@ -103,7 +109,33 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			bufferedStream.Flush();
 		}
 
-		private static void HandleDocumentMap(DocumentMap documentMap, PDFLabel currentLabel, int currentLevel)
+        private void RenderManaged(Microsoft.ReportingServices.OnDemandReportRendering.Report report, NameValueCollection deviceInfo, Hashtable renderProperties, CreateAndRegisterStream createAndRegisterStream)
+        {
+            if (report.HasDocumentMap || m_printOnOpen || m_humanReadablePDF || m_test || m_embedFonts != FontEmbedding.Subset)
+                throw new NotSupportedException("The experimental NT PDF renderer does not yet support document maps or legacy PDF writer options.");
+            var settings = new PaginationSettings(report, deviceInfo);
+            settings.UseEmSquare = false;
+            settings.MeasureTextDpi = 96;
+            settings.UseGenericDefault = false;
+            using var pagination = new Microsoft.ReportingServices.Rendering.HPBProcessing.HPBProcessing(report, settings, createAndRegisterStream, ref renderProperties);
+            pagination.SetContext(settings.StartPage, settings.EndPage);
+            using var renderer = new Renderer(physicalPagination: true);
+            Stream output = createAndRegisterStream(report.Name, "pdf", null, "application/pdf", willSeek: false, StreamOper.CreateAndRegister);
+            using var writer = new ImageWriter(renderer, output, disposeRenderer: false, createAndRegisterStream, settings.DpiX, settings.DpiY);
+            writer.UseManagedPdf(report.Name);
+            writer.BeginReport(settings.MeasureTextDpi, settings.MeasureTextDpi);
+            int page = settings.StartPage;
+            while (true)
+            {
+                pagination.GetNextPage(out RPLReport rpl);
+                if (rpl == null) break;
+                try { renderer.ProcessPage(rpl, page++, pagination.SharedFontCache, pagination.GlyphCache); }
+                finally { rpl.Release(); }
+            }
+            writer.EndReport();
+        }
+
+        private static void HandleDocumentMap(DocumentMap documentMap, PDFLabel currentLabel, int currentLevel)
 		{
 			while (documentMap.MoveNext())
 			{
@@ -180,3 +212,4 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		}
 	}
 }
+

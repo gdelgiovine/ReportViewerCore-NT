@@ -196,6 +196,14 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void ScriptItemize(RPLFormat.Directions direction)
 		{
+            if (ManagedTextLayout.Enabled)
+            {
+                if (direction != RPLFormat.Directions.LTR)
+                    throw new NotSupportedException("Managed report layout does not yet support RTL paragraphs.");
+                foreach (TextRun run in m_runs)
+                    run.ScriptLogAttr = ManagedTextLayout.Breaks(run.Text);
+                return;
+            }
 			SCRIPT_ITEM[] array = null;
 			int num = 0;
 			StringBuilder stringBuilder = new StringBuilder();
@@ -487,3 +495,4 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 	}
 }
+
