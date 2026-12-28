@@ -334,7 +334,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 					throw new NotSupportedException();
 				}
 				Underline underline = null;
-				if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
+				if (!fontCache.UseManagedText && run.UnderlineHeight > 0)
 				{
 					underline = new Underline(run, hdc, fontCache, layoutRectangle, pointPosition.X, baselineY, writingMode);
 				}
@@ -497,9 +497,9 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal override void ClipTextboxRectangle(Win32DCSafeHandle hdc, RectangleF position)
 		{
-            if (m_managedPdf != null)
-            {
-                var surface = hdc.ManagedGraphics;
+			if (hdc.ManagedGraphics != null)
+			{
+				var surface = hdc.ManagedGraphics;
                 m_textClip = surface.Save();
                 surface.SetClip(new RectangleF(ConvertToPixels(position.X), ConvertToPixels(position.Y),
                     ConvertToPixels(position.Width + HalfPixelWidthX), ConvertToPixels(position.Height + HalfPixelWidthY)),
@@ -561,12 +561,12 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal override void UnClipTextboxRectangle(Win32DCSafeHandle hdc)
 		{
-            if (m_managedPdf != null)
-            {
-                hdc.ManagedGraphics.Restore(m_textClip);
-                m_textClip = null;
-                return;
-            }
+			if (hdc.ManagedGraphics != null)
+			{
+				hdc.ManagedGraphics.Restore(m_textClip);
+				m_textClip = null;
+				return;
+			}
 			if (Microsoft.ReportingServices.Rendering.RichText.Win32.SelectClipRgn(hdc, Win32ObjectSafeHandle.Zero) == 0)
 			{
 				int lastWin32Error = Marshal.GetLastWin32Error();

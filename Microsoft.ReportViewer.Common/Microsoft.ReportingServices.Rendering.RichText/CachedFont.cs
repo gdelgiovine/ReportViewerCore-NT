@@ -101,7 +101,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		private void Initialize(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
             {
                 FontFamily family = m_font.FontFamily;
                 FontStyle style = m_font.Style & (FontStyle.Bold | FontStyle.Italic);

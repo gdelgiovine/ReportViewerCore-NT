@@ -154,7 +154,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void Render(TextBox textBox, List<Paragraph> paragraphs, Graphics g, FontCache fontCache, PointF offset, RectangleF layoutRectangle)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
             {
                 Render(textBox, paragraphs, new Win32DCSafeHandle(g), fontCache, offset, layoutRectangle, g.DpiX);
                 return;
@@ -200,9 +200,9 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				layoutRectangle2 = new Rectangle(ConvertToPixels(layoutRectangle.X, dpiX), ConvertToPixels(layoutRectangle.Y, dpiX), ConvertToPixels(layoutRectangle.Width, dpiX), ConvertToPixels(layoutRectangle.Height, dpiX));
 				point = new Point(ConvertToPixels(offset.X, dpiX), ConvertToPixels(offset.Y, dpiX));
 			}
-			if (ManagedTextLayout.Enabled)
-            {
-                if (textBox.VerticalText) throw new NotSupportedException("Managed vertical report text is not implemented.");
+			if (fontCache.UseManagedText)
+			{
+				if (textBox.VerticalText) throw new NotSupportedException("Managed vertical report text is not implemented.");
                 fontCache.WritingMode = textBox.TextBoxProps.WritingMode;
                 int managedOffsetY = point.Y;
                 foreach (Paragraph paragraph in paragraphs)
@@ -389,8 +389,8 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 							{
 								if (graphics == null)
 								{
-									if (ManagedTextLayout.Enabled)
-                                        throw new NotSupportedException("Managed report text highlighting is not yet implemented.");
+									if (fontCache.UseManagedText)
+										throw new NotSupportedException("Managed report text highlighting is not yet implemented.");
                                     graphics = Graphics.FromHdc(hdc.Handle);
 								}
 								RenderHighlightedTextRun(textBox, paragraph, textRun2, prevRun, hdc, graphics, fontCache, dpiX, num5, offsetY, baselineY, height, layoutRectangle, width, prevRunWidth, prevRunX, flag2, textLine.LastLine);
@@ -546,11 +546,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void DrawTextRun(TextRun run, Win32DCSafeHandle hdc, FontCache fontCache, int x, int baselineY, Underline underline)
 		{
-            if (ManagedTextLayout.Enabled)
-            {
-                ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
-                return;
-            }
+			if (fontCache.UseManagedText)
+			{
+				ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
+				return;
+			}
 			uint crColor = 0u;
 			try
 			{
@@ -575,11 +575,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal static void ExtDrawTextRun(TextRun run, Win32DCSafeHandle hdc, FontCache fontCache, int x, int baselineY, Underline underline)
 		{
-            if (ManagedTextLayout.Enabled)
-            {
-                ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
-                return;
-            }
+			if (fontCache.UseManagedText)
+			{
+				ManagedTextLayout.Draw(run, hdc, fontCache, x, baselineY);
+				return;
+			}
 			uint crColor = 0u;
 			try
 			{
@@ -682,12 +682,12 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			}
 		}
 
-		internal void ScriptItemize()
+		internal void ScriptItemize(bool useManagedText)
 		{
 			RPLFormat.Directions direction = m_textBoxProps.Direction;
 			for (int i = 0; i < m_paragraphs.Count; i++)
 			{
-				m_paragraphs[i].ScriptItemize(direction);
+				m_paragraphs[i].ScriptItemize(direction, useManagedText);
 			}
 		}
 	}

@@ -41,6 +41,8 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		private RPLFormat.WritingModes m_writingMode;
 
+		private readonly bool m_useManagedText;
+
 		private bool m_useEmSquare;
 
 		private uint m_fontQuality;
@@ -69,6 +71,8 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal bool UseEmSquare => m_useEmSquare;
 
+		internal bool UseManagedText => m_useManagedText;
+
 		internal bool AllowVerticalFont
 		{
 			get
@@ -94,15 +98,21 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		}
 
 		internal FontCache(float dpi)
+			: this(dpi, useEmSquare: false, useManagedText: ManagedTextLayout.ManagedByDefault)
 		{
-			m_fontDict = new Dictionary<string, CachedFont>();
-			m_dpi = dpi;
 		}
 
 		internal FontCache(float dpi, bool useEmSquare)
-			: this(dpi)
+			: this(dpi, useEmSquare, ManagedTextLayout.ManagedByDefault)
 		{
-			m_useEmSquare = useEmSquare && !ManagedTextLayout.Enabled;
+		}
+
+		internal FontCache(float dpi, bool useEmSquare, bool useManagedText)
+		{
+			m_fontDict = new Dictionary<string, CachedFont>();
+			m_dpi = dpi;
+			m_useManagedText = useManagedText;
+			m_useEmSquare = useEmSquare && !useManagedText;
 		}
 
 		private void Dispose(bool disposing)
@@ -199,7 +209,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			bool italic = textRun.Italic;
 			bool lineThrough = textRun.TextDecoration == RPLFormat.TextDecorations.LineThrough;
 			cachedFont.Font = CreateGdiPlusFont(fontFamily, textRun.FontSize, ref bold, ref italic, lineThrough, underLine: false);
-            if (ManagedTextLayout.Enabled)
+            if (m_useManagedText)
                 return cachedFont;
             int num = 0;
             if (UseEmSquare)
@@ -316,7 +326,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void SelectFontObject(Win32DCSafeHandle hdc, Win32ObjectSafeHandle hFont)
 		{
-            if (ManagedTextLayout.Enabled) return;
+			if (m_useManagedText) return;
 			if (hdc != m_selectedHdc)
 			{
 				m_selectedHdc = hdc;

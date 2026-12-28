@@ -44,11 +44,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		{
 			get
 			{
-				if (!ManagedTextLayout.Enabled && ScriptProperties.GetProperties(ScriptAnalysis.eScript).IsComplex)
-				{
-					return true;
-				}
-				return false;
+				return ScriptProperties.GetProperties(ScriptAnalysis.eScript).IsComplex;
 			}
 		}
 
@@ -280,7 +276,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal int[] GetLogicalWidths(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
             {
                 EnsureManagedMetrics(fontCache);
                 return m_managedWidths;
@@ -314,7 +310,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal CachedFont GetCachedFont(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
             {
                 EnsureManagedMetrics(fontCache);
                 return m_cachedFont;
@@ -332,7 +328,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal GlyphData GetGlyphData(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
                 throw new NotSupportedException("The managed layout exposes text ranges, not Uniscribe glyph IDs.");
 			if (m_cachedGlyphData == null)
 			{
@@ -352,7 +348,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal int GetWidth(Win32DCSafeHandle hdc, FontCache fontCache, bool isAtLineEnd)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (fontCache.UseManagedText)
             {
                 EnsureManagedMetrics(fontCache);
                 int width = 0;
@@ -387,11 +383,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void ShapeAndPlace(Win32DCSafeHandle hdc, FontCache fontCache)
 		{
-            if (ManagedTextLayout.Enabled)
-            {
-                EnsureManagedMetrics(fontCache);
-                return;
-            }
+			if (fontCache.UseManagedText)
+			{
+				EnsureManagedMetrics(fontCache);
+				return;
+			}
 			bool verticalFont = false;
 			if (fontCache.AllowVerticalFont)
 			{

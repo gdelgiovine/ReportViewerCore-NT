@@ -254,7 +254,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				array[i] = (byte)m_logicalRuns[i].ScriptAnalysis.s.uBidiLevel;
 			}
 			int num = 0;
-            if (ManagedTextLayout.Enabled)
+            if (fontCache?.UseManagedText == true)
             {
                 for (int i = 0; i < count; i++) array2[i] = i;
             }

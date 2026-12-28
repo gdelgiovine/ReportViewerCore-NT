@@ -194,9 +194,9 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			}
 		}
 
-		internal void ScriptItemize(RPLFormat.Directions direction)
+		internal void ScriptItemize(RPLFormat.Directions direction, bool useManagedText)
 		{
-            if (ManagedTextLayout.Enabled)
+			if (useManagedText)
             {
                 if (direction != RPLFormat.Directions.LTR)
                     throw new NotSupportedException("Managed report layout does not yet support RTL paragraphs.");

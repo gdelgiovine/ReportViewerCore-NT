@@ -125,9 +125,11 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		internal Win32DCSafeHandle GetHdc()
 		{
 			ReleaseHdc();
-			Hdc = ManagedTextLayout.Enabled ? new Win32DCSafeHandle(m_graphicsBase) : new Win32DCSafeHandle(m_graphicsBase.GetHdc(), ownsHandle: false);
+			Hdc = UseManagedSurface ? new Win32DCSafeHandle(m_graphicsBase) : new Win32DCSafeHandle(m_graphicsBase.GetHdc(), ownsHandle: false);
 			return Hdc;
 		}
+
+		protected virtual bool UseManagedSurface => false;
 
 		internal void ReleaseHdc()
 		{

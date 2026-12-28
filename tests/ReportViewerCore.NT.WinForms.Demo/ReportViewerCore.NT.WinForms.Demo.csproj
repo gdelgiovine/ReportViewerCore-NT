@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<OutputType>Exe</OutputType>
+	<TargetFramework>net10.0</TargetFramework>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<Content Include="..\ReportViewerCore.NT.ManagedReport.Smoke\Content.rdlc" Link="Content.rdlc">
+	  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	</Content>
+	<Content Include="..\..\ReportViewerCore.Sample.WinForms\Report.rdlc" Link="Report.rdlc">
+	  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	</Content>
+  </ItemGroup>
+
+  <ItemGroup>
+	<Compile Include="..\ReportViewerCore.NT.ManagedReport.Smoke\PdfFacts.cs" Link="PdfFacts.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<PackageReference Include="IceTeaGroup.WinForms-NT" Version="1.0.0-preview.27" />
+  </ItemGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\..\Microsoft.ReportViewer.WinForms\Microsoft.ReportViewer.WinForms.csproj" />
+	<ProjectReference Include="..\..\Microsoft.ReportViewer.NETCore\Microsoft.ReportViewer.NETCore.csproj" />
+  </ItemGroup>
+
+</Project>

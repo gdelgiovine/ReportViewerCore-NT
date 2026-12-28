@@ -193,7 +193,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 
 		internal void Render(Graphics g, RectangleF rectangle, PointF offset, IEnumerable<RTSelectionHighlight> highlights, bool unitsInMM)
 		{
-            if (ManagedTextLayout.Enabled)
+            if (FontCache.UseManagedText)
             {
                 if (highlights != null)
                 {
@@ -204,9 +204,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
                 var state = g.Save();
                 try
                 {
+                    // FontCache.Dpi is the DPI the text was measured with; m_dpi is only initialized by the legacy Dpi property.
+                    FontCache fontCache = FontCache;
                     g.SetClip(rectangle, System.Drawing.Drawing2D.CombineMode.Intersect);
-                    TextBox.Render(RTTextbox, RTParagraphs, new Win32DCSafeHandle(g), FontCache,
-                        offset, rectangle, m_dpi, unitsInMM);
+                    TextBox.Render(RTTextbox, RTParagraphs, new Win32DCSafeHandle(g), fontCache,
+                        offset, rectangle, fontCache.Dpi, unitsInMM);
                 }
                 finally { g.Restore(state); }
                 return;
@@ -1126,7 +1128,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			{
 				using (new PerfCheck("ScriptItemize"))
 				{
-					RTTextbox.ScriptItemize();
+					RTTextbox.ScriptItemize(FontCache.UseManagedText);
 				}
 				using (new PerfCheck("Flow"))
 				{

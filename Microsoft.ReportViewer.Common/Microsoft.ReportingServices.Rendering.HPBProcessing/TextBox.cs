@@ -521,7 +521,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 			{
 				if (m_richTextBox == null)
 				{
-					m_richTextBox = GetRichTextBox();
+					m_richTextBox = GetRichTextBox(pageContext);
 				}
 				if (m_richTextBox != null)
 				{
@@ -555,7 +555,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 			{
 				if (m_richTextBox == null)
 				{
-					m_richTextBox = GetRichTextBox();
+					m_richTextBox = GetRichTextBox(pageContext);
 				}
 				if (m_richTextBox != null)
 				{
@@ -690,7 +690,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 							Microsoft.ReportingServices.OnDemandReportRendering.TextBox textBox = m_source as Microsoft.ReportingServices.OnDemandReportRendering.TextBox;
 							if (m_richTextBox == null)
 							{
-								m_richTextBox = GetRichTextBox();
+								m_richTextBox = GetRichTextBox(pageContext);
 							}
 							flowContext = new FlowContext((float)num4, (float)num5, 0, m_pageStartOffset.TextRunIndex, m_pageStartOffset.CharacterIndex);
 							flowContext.Updatable = true;
@@ -1730,7 +1730,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 			}
 		}
 
-		private Microsoft.ReportingServices.Rendering.RichText.TextBox GetRichTextBox()
+		private Microsoft.ReportingServices.Rendering.RichText.TextBox GetRichTextBox(PageContext pageContext)
 		{
 			if (base.Duplicate)
 			{
@@ -1760,7 +1760,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 				Microsoft.ReportingServices.Rendering.RichText.Paragraph richTextParagraph = paragraph.GetRichTextParagraph();
 				textBox2.Paragraphs.Add(richTextParagraph);
 			}
-			textBox2.ScriptItemize();
+			textBox2.ScriptItemize(pageContext.Common.FontCache.UseManagedText);
 			return textBox2;
 		}
 

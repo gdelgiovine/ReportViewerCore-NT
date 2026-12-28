@@ -18,7 +18,7 @@
     <EmbeddedResource Include="**\*.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="4.2.1-beta.10" />
+    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="4.2.1-beta.*" />
     <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
   </ItemGroup>
 </Project>

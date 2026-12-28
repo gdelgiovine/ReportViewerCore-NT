@@ -89,6 +89,8 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 
 		private bool m_useEmSquare;
 
+		private bool m_useManagedText = RichText.ManagedTextLayout.Enabled;
+
 		private int m_measureTextDpi = 96;
 
 		private int m_measureImageDpiX = 96;
@@ -316,6 +318,20 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 			set
 			{
 				m_measureTextDpi = value;
+			}
+		}
+
+		// The output writer decides the text backend: the managed PDF surface always uses it, while the
+		// Windows raster and metafile writers keep the legacy GDI text so their pixels stay unchanged.
+		public bool UseManagedText
+		{
+			get
+			{
+				return m_useManagedText;
+			}
+			set
+			{
+				m_useManagedText = value;
 			}
 		}
 

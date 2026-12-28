@@ -313,7 +313,7 @@ namespace Microsoft.ReportingServices.Rendering.HPBProcessing
 				{
 					if (m_fontCache == null)
 					{
-						m_fontCache = new FontCache(Pagination.MeasureTextDpi, Pagination.UseEmSquare);
+						m_fontCache = new FontCache(Pagination.MeasureTextDpi, Pagination.UseEmSquare, Pagination.UseManagedText);
 					}
 					return m_fontCache;
 				}

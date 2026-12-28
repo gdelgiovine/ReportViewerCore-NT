@@ -90,7 +90,7 @@ namespace Microsoft.Reporting.WinForms
 				return;
 			}
 			Underline underline = null;
-			if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
+			if (!fontCache.UseManagedText && run.UnderlineHeight > 0)
 			{
 				underline = new Underline(run, hdc, fontCache, layoutRectangle, x, baselineY, writingMode);
 			}
@@ -172,7 +172,7 @@ namespace Microsoft.Reporting.WinForms
 			if (!string.IsNullOrEmpty(run.Text))
 			{
 				Underline underline = null;
-				if (!ManagedTextLayout.Enabled && run.UnderlineHeight > 0)
+				if (!fontCache.UseManagedText && run.UnderlineHeight > 0)
 				{
 					underline = new Underline(run, hdc, fontCache, layoutRectangle, x, baselineY, WritingMode);
 				}
@@ -308,7 +308,7 @@ namespace Microsoft.Reporting.WinForms
 					context.TextRunIndexHitStart = -1;
 					context.TextRunIndexHitEnd = -1;
 				}
-				m_richTextBox.ScriptItemize();
+				m_richTextBox.ScriptItemize(context.FontCache.UseManagedText);
 				if (writingMode == RPLFormat.WritingModes.Horizontal)
 				{
 					TextBox.MeasureFullHeight(m_richTextBox, context.Graphics, context.FontCache, flowContext, out contentHeight);
@@ -368,7 +368,7 @@ namespace Microsoft.Reporting.WinForms
 					m_richTextBox.Paragraphs.Add(m_paragraphs[j].RichParagraph);
 					context.TextRunIndexHitStart = -1;
 					context.TextRunIndexHitEnd = -1;
-					m_richTextBox.ScriptItemize();
+					m_richTextBox.ScriptItemize(context.FontCache.UseManagedText);
 				}
 				else
 				{

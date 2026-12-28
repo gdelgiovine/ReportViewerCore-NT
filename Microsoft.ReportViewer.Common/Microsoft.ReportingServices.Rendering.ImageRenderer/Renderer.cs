@@ -1113,7 +1113,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			richTextBox.Paragraphs.Add(paragraph);
 			if (flag)
 			{
-				richTextBox.ScriptItemize();
+				richTextBox.ScriptItemize(m_fontCache.UseManagedText);
 			}
 			Writer.CommonGraphics.ExecuteSync(delegate
 			{
@@ -1214,7 +1214,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			richTextBox.Paragraphs = list;
 			if (flag)
 			{
-				richTextBox.ScriptItemize();
+				richTextBox.ScriptItemize(m_fontCache.UseManagedText);
 			}
 			Writer.CommonGraphics.ExecuteSync(delegate
 			{

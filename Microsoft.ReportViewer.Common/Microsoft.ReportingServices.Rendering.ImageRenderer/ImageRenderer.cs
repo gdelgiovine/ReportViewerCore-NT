@@ -2,6 +2,7 @@ using Microsoft.ReportingServices.Interfaces;
 using Microsoft.ReportingServices.OnDemandReportRendering;
 using Microsoft.ReportingServices.Rendering.HPBProcessing;
 using Microsoft.ReportingServices.Rendering.RPLProcessing;
+using Microsoft.ReportingServices.Rendering.RichText;
 using System.Collections;
 using System.Collections.Specialized;
 using System.Globalization;
@@ -22,6 +23,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		protected override void Render(Microsoft.ReportingServices.OnDemandReportRendering.Report report, NameValueCollection deviceInfo, Hashtable renderProperties, CreateAndRegisterStream createAndRegisterStream)
 		{
 			PaginationSettings paginationSettings = new PaginationSettings(report, deviceInfo);
+			paginationSettings.UseManagedText = ManagedTextLayout.ManagedByDefault;
 			string text = paginationSettings.OutputFormat.ToString().ToUpperInvariant();
 			bool flag = true;
 			if (text == "TIFF")

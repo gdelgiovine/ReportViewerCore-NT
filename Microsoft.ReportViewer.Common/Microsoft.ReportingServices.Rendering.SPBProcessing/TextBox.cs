@@ -1088,7 +1088,7 @@ namespace Microsoft.ReportingServices.Rendering.SPBProcessing
 				{
 					Microsoft.ReportingServices.Rendering.RichText.Paragraph richTextParagraph = m_paragraphs[i].GetRichTextParagraph();
 					m_richTextBox.Paragraphs.Add(richTextParagraph);
-					m_richTextBox.ScriptItemize();
+					m_richTextBox.ScriptItemize(pageContext.Common.FontCache.UseManagedText);
 					float contentHeight2 = 0f;
 					float num3 = pageContext.MeasureFullTextBoxHeight(m_richTextBox, flowContext, out contentHeight2);
 					num += num3;
@@ -1105,7 +1105,7 @@ namespace Microsoft.ReportingServices.Rendering.SPBProcessing
 					Microsoft.ReportingServices.Rendering.RichText.Paragraph richTextParagraph2 = m_paragraphs[j].GetRichTextParagraph();
 					m_richTextBox.Paragraphs.Add(richTextParagraph2);
 				}
-				m_richTextBox.ScriptItemize();
+				m_richTextBox.ScriptItemize(pageContext.Common.FontCache.UseManagedText);
 				num = pageContext.MeasureFullTextBoxHeight(m_richTextBox, flowContext, out contentHeight);
 				m_contentHeight = contentHeight;
 			}

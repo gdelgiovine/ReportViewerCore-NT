@@ -48,7 +48,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 		{
 			List<Paragraph> list = null;
 			float dpiX = g.DpiX;
-			Win32DCSafeHandle win32DCSafeHandle = ManagedTextLayout.Enabled ? Win32DCSafeHandle.Zero : new Win32DCSafeHandle(g.GetHdc(), ownsHandle: false);
+			Win32DCSafeHandle win32DCSafeHandle = fontCache.UseManagedText ? Win32DCSafeHandle.Zero : new Win32DCSafeHandle(g.GetHdc(), ownsHandle: false);
 			try
 			{
 				return Flow(textBox, win32DCSafeHandle, dpiX, fontCache, flowContext, keepLines, out height);
@@ -75,7 +75,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			TextBoxContext context = flowContext.Context;
 			RPLFormat.Directions direction = textBox.TextBoxProps.Direction;
 			List<Paragraph> list = new List<Paragraph>();
-			Win32ObjectSafeHandle win32ObjectSafeHandle = ManagedTextLayout.Enabled ? Win32ObjectSafeHandle.Zero : Win32.SelectObject(hdc, Win32ObjectSafeHandle.Zero);
+			Win32ObjectSafeHandle win32ObjectSafeHandle = fontCache.UseManagedText ? Win32ObjectSafeHandle.Zero : Win32.SelectObject(hdc, Win32ObjectSafeHandle.Zero);
 			SizeF flowContextSize;
 			if (!textBox.VerticalText)
 			{
@@ -86,7 +86,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				flowContext.VerticalCanGrow = textBox.TextBoxProps.CanGrow;
 				flowContextSize = new SizeF(TextBox.ConvertToPixels(flowContext.Height, dpiX), TextBox.ConvertToPixels(flowContext.Width, dpiX));
 			}
-			if (ManagedTextLayout.Enabled && textBox.TextBoxProps.WritingMode != RPLFormat.WritingModes.Horizontal)
+			if (fontCache.UseManagedText && textBox.TextBoxProps.WritingMode != RPLFormat.WritingModes.Horizontal)
                 throw new NotSupportedException("Managed report layout does not yet support vertical text.");
             fontCache.WritingMode = textBox.TextBoxProps.WritingMode;
 			try
@@ -145,7 +145,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			int num3 = 0;
 			List<TextLine> list2 = null;
 			float dpiX = g.DpiX;
-			Win32DCSafeHandle win32DCSafeHandle = ManagedTextLayout.Enabled ? Win32DCSafeHandle.Zero : new Win32DCSafeHandle(g.GetHdc(), ownsHandle: false);
+			Win32DCSafeHandle win32DCSafeHandle = fontCache.UseManagedText ? Win32DCSafeHandle.Zero : new Win32DCSafeHandle(g.GetHdc(), ownsHandle: false);
 			if (textBox.VerticalText)
 			{
 				flowContext.VerticalCanGrow = textBox.TextBoxProps.CanGrow;
@@ -275,7 +275,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				textLine = new TextLine();
 				if (flag)
 				{
-					textLine.Prefix = CreateLinePrefix(paragraph, direction);
+					textLine.Prefix = CreateLinePrefix(paragraph, direction, fontCache);
 					textLine.FirstLine = true;
 				}
 				if (!GetLine(paragraph, textLine, hdc, fontCache, flowContext, num3, flowContextSize.Width - num4, flowContextSize.Height - (float)num, stack, stack2, (int)(num3 + num4)))
@@ -490,7 +490,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				{
 					return;
 				}
-				int num6 = ManagedTextLayout.Enabled ? ManagedTextLayout.GraphemeBoundary(line.LogicalRuns[0].Text, 0, true) : 1;
+				int num6 = fontCache.UseManagedText ? ManagedTextLayout.GraphemeBoundary(line.LogicalRuns[0].Text, 0, true) : 1;
 				if (maxWidth > 0f)
 				{
 					flowContext.ForcedCharTrim = true;
@@ -505,7 +505,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 					}
 					if (num6 == 0)
 					{
-						num6 = ManagedTextLayout.Enabled ? ManagedTextLayout.GraphemeBoundary(line.LogicalRuns[0].Text, 0, true) : 1;
+						num6 = fontCache.UseManagedText ? ManagedTextLayout.GraphemeBoundary(line.LogicalRuns[0].Text, 0, true) : 1;
 					}
 				}
 				else if (line.FirstLine && paragraph.ParagraphProps.HangingIndent > 0f)
@@ -568,7 +568,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			{
 				num += logicalWidths[i];
 			}
-			return ManagedTextLayout.Enabled ? ManagedTextLayout.GraphemeBoundary(text, i) : i;
+			return fontCache.UseManagedText ? ManagedTextLayout.GraphemeBoundary(text, i) : i;
 		}
 
 		private static int FindFoldTextPosition_TextRunTrim(TextRun run, Win32DCSafeHandle hdc, FontCache fontCache, float maxWidth, SCRIPT_LOGATTR? nextCharLogAttr)
@@ -601,7 +601,7 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 			return -1;
 		}
 
-		private static List<TextRun> CreateLinePrefix(Paragraph paragraph, RPLFormat.Directions direction)
+		private static List<TextRun> CreateLinePrefix(Paragraph paragraph, RPLFormat.Directions direction, FontCache fontCache)
 		{
 			IParagraphProps paragraphProps = paragraph.ParagraphProps;
 			if (paragraphProps.ListStyle == RPLFormat.ListStyles.None || paragraphProps.ListLevel <= 0)
@@ -634,13 +634,13 @@ namespace Microsoft.ReportingServices.Rendering.RichText
 				stringBuilder.Append('.');
 			}
 			paragraph2.Runs.Add(new TextRun(stringBuilder.ToString(), prefixRun));
-			paragraph2.ScriptItemize(direction);
+			paragraph2.ScriptItemize(direction, fontCache.UseManagedText);
 			TextLine textLine = new TextLine();
 			for (int i = 0; i < paragraph2.Runs.Count; i++)
 			{
 				textLine.LogicalRuns.Add(paragraph2.Runs[i]);
 			}
-			textLine.ScriptLayout(Win32DCSafeHandle.Zero, null);
+			textLine.ScriptLayout(Win32DCSafeHandle.Zero, fontCache);
 			return textLine.LogicalRuns;
 		}
 

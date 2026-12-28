@@ -20,6 +20,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
             ReleaseHdc();
             m_graphicsBase?.Dispose();
             m_graphicsBase = surface;
+            m_managedSurface = true;
             SetGraphicsProperties(surface);
             surface.ResetTransform();
             surface.ResetClip();
@@ -28,8 +29,13 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
         internal void DetachManagedPage()
         {
             ReleaseHdc();
+            m_managedSurface = false;
             m_graphicsBase = null; // PdfPrintController owns the borrowed page.
         }
+
+        protected override bool UseManagedSurface => m_managedSurface;
+
+        private bool m_managedSurface;
 
 		private Bitmap m_firstImage;
 

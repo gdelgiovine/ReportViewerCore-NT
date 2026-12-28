@@ -1,8 +1,11 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Globalization;
+using System.Runtime.Versioning;
 using Microsoft.ReportingServices.Rendering.RPLProcessing;
+using Microsoft.Win32;
 
 namespace Microsoft.ReportingServices.Rendering.RichText
 {
@@ -13,6 +16,11 @@ namespace Microsoft.ReportingServices.Rendering.RichText
     {
         internal static bool Enabled =>
             AppContext.TryGetSwitch("ReportViewerCore.NT.ManagedTextLayout", out bool enabled) && enabled;
+
+        // On Windows the legacy GDI text path is available and stays the reference implementation for
+        // interactive and raster surfaces, so only the managed PDF writer asks for the managed pipeline
+        // there. Platforms without GDI text use the managed pipeline everywhere.
+        internal static bool ManagedByDefault => Enabled && !OperatingSystem.IsWindows();
 
         internal static void Validate(string text)
         {
@@ -124,7 +132,61 @@ namespace Microsoft.ReportingServices.Rendering.RichText
             using var font = new Font(cached.Font.FontFamily, cached.Font.SizeInPoints, style, GraphicsUnit.Point);
             float scale = graphics.PageUnit == GraphicsUnit.Millimeter ? 25.4f / fonts.Dpi : 1f;
             float y = (baseline - cached.GetAscent(hdc, fonts)) * scale;
-            graphics.DrawString(run.Text.TrimEnd('\r', '\n'), font, brush, x * scale, y, format);
+            // The viewer paints with TextRenderingHint.SystemDefault, which SystemDrawing-NT resolves to aliased
+            // glyphs on some surfaces and to unfitted grayscale on others; grid-fitted smoothing keeps the text
+            // crisp like the legacy GDI path. Grayscale coverage reads bolder than the legacy ClearType output,
+            // so the system subpixel order is applied as well. The PDF page graphics is a vector recorder and
+            // ignores both settings.
+            TextRenderingHint previousHint = graphics.TextRenderingHint;
+            TextSubpixelOrder previousOrder = graphics.TextSubpixelOrder;
+            graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            graphics.TextSubpixelOrder = SystemSubpixelOrder;
+            try
+            {
+                graphics.DrawString(run.Text.TrimEnd('\r', '\n'), font, brush, x * scale, y, format);
+            }
+            finally
+            {
+                graphics.TextRenderingHint = previousHint;
+                graphics.TextSubpixelOrder = previousOrder;
+            }
+        }
+
+        private static readonly Lazy<TextSubpixelOrder> s_systemSubpixelOrder =
+            new(DetectSystemSubpixelOrder);
+
+        private static TextSubpixelOrder SystemSubpixelOrder => s_systemSubpixelOrder.Value;
+
+        // Mirrors the ClearType configuration the legacy GDI path picks up from the desktop settings.
+        private static TextSubpixelOrder DetectSystemSubpixelOrder()
+        {
+            if (!OperatingSystem.IsWindows())
+                return TextSubpixelOrder.None;
+            try
+            {
+                using RegistryKey desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop");
+                if (ReadSetting(desktop, "FontSmoothing") != 2 || ReadSetting(desktop, "FontSmoothingType") != 2)
+                    return TextSubpixelOrder.None;
+                return ReadSetting(desktop, "FontSmoothingOrientation") == 0
+                    ? TextSubpixelOrder.Bgr
+                    : TextSubpixelOrder.Rgb;
+            }
+            catch
+            {
+                return TextSubpixelOrder.Rgb;
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static int ReadSetting(RegistryKey key, string name)
+        {
+            object value = key?.GetValue(name);
+            return value switch
+            {
+                int number => number,
+                string text when int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) => parsed,
+                _ => -1
+            };
         }
     }
 }
