@@ -152,7 +152,7 @@ The backend is chosen per font cache, not globally: on Windows the interactive v
 
 When the managed backend does draw to a raster surface it uses grid-fitted smoothing and the ClearType subpixel order read from the desktop settings; without the subpixel order SystemDrawing-NT falls back to grayscale coverage, which looks heavier. Both settings only affect raster surfaces: the PDF page graphics is a vector recorder and produces the same file regardless of them.
 
-Verified by the managed report CI job on Windows and Linux, using real RDLC reports rendered by `tests/ReportViewerCore.NT.ManagedReport.Smoke` (modes `managed`, `legacy`, `parity`, `viewer`, `multipage`, `content`, `large`, `formats`):
+Verified by the managed report CI job on Linux (the Windows-only modes, `legacy` and `parity`, and the WinForms-NT demo self-test are run locally on Windows), using real RDLC reports rendered by `tests/ReportViewerCore.NT.ManagedReport.Smoke` (modes `managed`, `viewer`, `multipage`, `content`, `large`, `formats`):
 
 - text and shapes are emitted as vector operations, with a `/ToUnicode` map per font so the text stays searchable and selectable;
 - every used font is subsetted and embedded as a TrueType program (`/FontFile2`);

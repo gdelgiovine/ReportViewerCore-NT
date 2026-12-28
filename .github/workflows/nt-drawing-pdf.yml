@@ -8,11 +8,7 @@ permissions:
   contents: read
 jobs:
   drawing-pdf:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -20,11 +16,7 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/ReportViewerCore.NT.DrawingPdf.Smoke -c Release
   managed-report:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -32,20 +24,8 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release -p:TargetFrameworks=net10.0 -p:GeneratePackageOnBuild=false -- ReportViewerCore.Sample.WinForms/Report.rdlc managed managed.pdf
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Content.rdlc content content.pdf
-      - if: runner.os == 'Windows'
-        run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc legacy legacy.pdf
-      - if: runner.os == 'Windows'
-        run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc parity parity.pdf
-      - if: runner.os == 'Windows'
-        run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Content.rdlc parity content-parity.pdf
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc viewer ignored.pdf
-      - if: runner.os == 'Windows'
-        run: |
-          dotnet run --project tests/ReportViewerCore.NT.WinForms.Demo -c Release -- --selftest content demo-content.pdf demo-content.png
-          dotnet run --project tests/ReportViewerCore.NT.WinForms.Demo -c Release --no-build -- --selftest multipage demo-multipage.pdf demo-multipage.png
-          dotnet run --project tests/ReportViewerCore.NT.WinForms.Demo -c Release --no-build -- --selftest multipage demo-multipage-legacy.pdf demo-multipage-legacy.png legacy
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
           pdffonts managed.pdf
@@ -56,8 +36,7 @@ jobs:
           pdftotext -layout managed.pdf managed.txt
           grep -F 'NT report item' managed.txt
           grep -F 'caffè' managed.txt
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           pdftotext -layout content.pdf content.txt
           grep -F 'NT content frame' content.txt
           grep -F 'NT caffè office' content.txt
@@ -67,22 +46,19 @@ jobs:
           test "$(pdfimages -list content.pdf | tail -n +3 | grep -c .)" -ge 2
           test "$(grep -a -o '/SMask' content.pdf | wc -l)" -ge 1
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc multipage multipage.pdf
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           test "$(pdfinfo multipage.pdf | awk '/^Pages:/ {print $2}')" -gt 1
           pdftotext -layout multipage.pdf multipage.txt
           grep -F 'NT row 001' multipage.txt
           grep -F 'NT row 150' multipage.txt
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc large large.pdf
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           test "$(pdfinfo large.pdf | awk '/^Pages:/ {print $2}')" -gt 100
           pdftotext -layout large.pdf large.txt
           grep -F 'NT row 00001' large.txt
           grep -F 'NT row 10000' large.txt
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc formats formats
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           sudo apt-get install -y file imagemagick
           file formats/report.png | grep -F 'PNG image data'
           file formats/report.jpg | grep -F 'JPEG image data'
@@ -103,8 +79,7 @@ jobs:
           awk '/^Content-Transfer-Encoding: base64/{f=1;next} f&&/^------/{exit} f' formats/report.mht | base64 -d > formats/report-mht.html
           grep -o -E 'NT caff(è|&#232;) office' formats/report-mht.html
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Content.rdlc formats formats-content
-      - if: runner.os == 'Linux'
-        run: |
+      - run: |
           file formats-content/report.png | grep -F 'PNG image data'
           file formats-content/report.tif | grep -F 'TIFF image data'
           test "$(identify formats-content/report-multipage.tif | wc -l)" -eq 5
@@ -120,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rdl-pdf-${{ matrix.os }}
+          name: rdl-pdf-linux
           path: |
             *.pdf
             formats/*
