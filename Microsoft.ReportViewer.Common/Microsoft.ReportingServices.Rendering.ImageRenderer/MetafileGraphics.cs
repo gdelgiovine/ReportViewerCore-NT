@@ -92,10 +92,10 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			}
 			try
 			{
-				RectangleF rect = CalculateMetafileRectangle(hdc, pageWidth, pageHeight, dpiX, dpiY);
+				RectangleF rect = CalculateMetafileRectangle(pageWidth, pageHeight, dpiX, dpiY);
 				ExecuteSync(delegate
 				{
-					m_metafile = new Metafile(stream, hdc, rect, MetafileFrameUnit.GdiCompatible, emfType);
+					m_metafile = new Metafile(stream, hdc, rect, MetafileFrameUnit.Pixel, emfType);
 					m_graphicsBase = System.Drawing.Graphics.FromImage(m_metafile);
 					Graphics.SetGraphicsProperties(m_graphicsBase);
 					m_managedSurface = ManagedMode;
@@ -117,7 +117,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal System.Drawing.Graphics CreateMetafileGraphics()
 		{
-			if (IsAspectRatioMetafileAnamorphic())
+			if (OperatingSystem.IsWindows() && IsAspectRatioMetafileAnamorphic())
 			{
 				string[] logicalPrinters = new string[2]
 				{
@@ -138,6 +138,11 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
 		internal static bool IsAspectRatioMetafileAnamorphic()
 		{
+			if (!OperatingSystem.IsWindows())
+			{
+				// Only the Windows printer metafiles report different horizontal and vertical resolutions.
+				return false;
+			}
 			if (!m_isAnamorphicResult.IsValid)
 			{
 				lock (m_isAnamorphicResult)
@@ -175,17 +180,15 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			return m_isAnamorphicResult.Value;
 		}
 
-		private RectangleF CalculateMetafileRectangle(IntPtr hdc, float pageWidth, float pageHeight, float DpiX, float DpiY)
+		private static RectangleF CalculateMetafileRectangle(float pageWidth, float pageHeight, float DpiX, float DpiY)
 		{
-			int deviceCaps = Microsoft.ReportingServices.Rendering.RichText.Win32.GetDeviceCaps(hdc, 4);
-			int deviceCaps2 = Microsoft.ReportingServices.Rendering.RichText.Win32.GetDeviceCaps(hdc, 6);
-			int deviceCaps3 = Microsoft.ReportingServices.Rendering.RichText.Win32.GetDeviceCaps(hdc, 118);
-			int deviceCaps4 = Microsoft.ReportingServices.Rendering.RichText.Win32.GetDeviceCaps(hdc, 117);
+			// The frame is stated in the same device pixels the page is drawn with, so it always matches the page
+			// extent whatever reference device the metafile gets. The legacy code converted those pixels to
+			// 0.01 mm with the device caps of the reference DC, which on a managed (SystemDrawing-NT) DC report a
+			// screen-like physical size and shrink the recorded page inside the frame.
 			double num = SharedRenderer.ConvertToPixels(pageWidth, DpiX);
 			double num2 = SharedRenderer.ConvertToPixels(pageHeight, DpiY);
-			float width = (float)(num * (double)deviceCaps * 100.0) / (float)deviceCaps3;
-			float height = (float)(num2 * (double)deviceCaps2 * 100.0) / (float)deviceCaps4;
-			return new RectangleF(0f, 0f, width, height);
+			return new RectangleF(0f, 0f, (float)num, (float)num2);
 		}
 	}
 }

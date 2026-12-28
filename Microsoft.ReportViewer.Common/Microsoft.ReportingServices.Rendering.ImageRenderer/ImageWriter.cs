@@ -22,9 +22,10 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		// Mirrors PaginationSettings.UseManagedText so pages are drawn on a managed SystemDrawing-NT surface.
 		internal bool ManagedMode { get; set; }
 
-        internal void UseManagedPdf(string name)
+        internal void UseManagedPdf(string name, PDFLabel documentMapRoot)
         {
             m_managedPdf = new ManagedPdfPages(m_outputStream, name);
+            m_managedPdf.SetDocumentMap(documentMapRoot);
         }
 
 		private Dictionary<string, System.Drawing.Image> m_cachedImages = new Dictionary<string, System.Drawing.Image>();
@@ -379,23 +380,49 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
         internal override void ProcessAction(string uniqueName, RPLActionInfo actionInfo, RectangleF position)
         {
-            if (m_managedPdf != null && actionInfo != null)
-                throw new NotSupportedException("Managed PDF hyperlinks and report actions are not yet implemented.");
+            if (m_managedPdf != null)
+            {
+                if (actionInfo != null && actionInfo.Actions != null && actionInfo.Actions.Length > 0)
+                {
+                    m_managedPdf.AddLink(ToPageBounds(position), actionInfo.Actions[0].Hyperlink);
+                }
+                return;
+            }
             base.ProcessAction(uniqueName, actionInfo, position);
         }
 
         internal override void ProcessAction(string uniqueName, RPLActionInfoWithImageMap actionInfo, RectangleF position)
         {
-            if (m_managedPdf != null && actionInfo != null)
-                throw new NotSupportedException("Managed PDF image-map actions are not yet implemented.");
+            if (m_managedPdf != null)
+            {
+                ProcessAction(uniqueName, (RPLActionInfo)actionInfo, position);
+                return;
+            }
             base.ProcessAction(uniqueName, actionInfo, position);
         }
 
         internal override void ProcessBookmark(string uniqueName, PointF point)
         {
-            if (m_managedPdf != null)
-                throw new NotSupportedException("Managed PDF bookmarks are not yet implemented.");
+            // PDF bookmarks come from the document map labels, as in the legacy writer.
+            if (m_managedPdf != null) return;
             base.ProcessBookmark(uniqueName, point);
+        }
+
+        internal override void ProcessLabel(string uniqueName, string label, PointF point)
+        {
+            if (m_managedPdf != null)
+            {
+                // Positions are relative to the page section, which the graphics translates by its own origin.
+                PointF location = PageSectionBounds.Location;
+                m_managedPdf.AddLabelPoint(uniqueName, new PointF(location.X + point.X, location.Y + point.Y));
+            }
+            base.ProcessLabel(uniqueName, label, point);
+        }
+
+        private RectangleF ToPageBounds(RectangleF bounds)
+        {
+            PointF location = PageSectionBounds.Location;
+            return new RectangleF(location.X + bounds.X, location.Y + bounds.Y, bounds.Width, bounds.Height);
         }
 
 		internal override void FillPolygon(Color color, PointF[] polygon)

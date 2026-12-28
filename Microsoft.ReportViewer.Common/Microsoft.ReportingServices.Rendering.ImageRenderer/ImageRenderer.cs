@@ -28,7 +28,6 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			// legacy GDI DIB surface cannot be read back page by page, and it has no GDI text drawing. Image output
 			// therefore always renders on the managed surface with the managed text backend; this also keeps
 			// metafile recording free of the legacy text path, which inflates the file by more than an order of magnitude.
-			bool isMetafile = text == "EMF" || text == "EMFPLUS";
 			paginationSettings.UseManagedText = true;
 			bool flag = true;
 			if (text == "TIFF")
@@ -39,10 +38,6 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 			else if (text == "EMFPLUS")
 			{
 				text = "EMF";
-			}
-			if (isMetafile && !System.OperatingSystem.IsWindows())
-			{
-				throw new System.NotSupportedException("EMF and EMFPLUS export use the Windows metafile API and are not available in managed mode on this platform. Use PDF or a raster image format instead.");
 			}
 			if (text == "EMF")
 			{

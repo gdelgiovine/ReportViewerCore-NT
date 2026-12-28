@@ -111,18 +111,19 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 
         private void RenderManaged(Microsoft.ReportingServices.OnDemandReportRendering.Report report, NameValueCollection deviceInfo, Hashtable renderProperties, CreateAndRegisterStream createAndRegisterStream)
         {
-            if (report.HasDocumentMap || m_printOnOpen || m_humanReadablePDF || m_test || m_embedFonts != FontEmbedding.Subset)
-                throw new NotSupportedException("The experimental NT PDF renderer does not yet support document maps or legacy PDF writer options.");
+            if (m_printOnOpen || m_humanReadablePDF || m_test || m_embedFonts != FontEmbedding.Subset)
+                throw new NotSupportedException("The experimental NT PDF renderer does not yet support the legacy PDF writer options.");
             var settings = new PaginationSettings(report, deviceInfo);
             settings.UseEmSquare = false;
             settings.MeasureTextDpi = 96;
             settings.UseGenericDefault = false;
+            PDFLabel documentMapRoot = CreateDocumentMapRoot(report);
             using var pagination = new Microsoft.ReportingServices.Rendering.HPBProcessing.HPBProcessing(report, settings, createAndRegisterStream, ref renderProperties);
             pagination.SetContext(settings.StartPage, settings.EndPage);
             using var renderer = new Renderer(physicalPagination: true);
             Stream output = createAndRegisterStream(report.Name, "pdf", null, "application/pdf", willSeek: false, StreamOper.CreateAndRegister);
             using var writer = new ImageWriter(renderer, output, disposeRenderer: false, createAndRegisterStream, settings.DpiX, settings.DpiY);
-            writer.UseManagedPdf(report.Name);
+            writer.UseManagedPdf(report.Name, documentMapRoot);
             writer.BeginReport(settings.MeasureTextDpi, settings.MeasureTextDpi);
             int page = settings.StartPage;
             while (true)
@@ -133,6 +134,35 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
                 finally { rpl.Release(); }
             }
             writer.EndReport();
+        }
+
+        private static PDFLabel CreateDocumentMapRoot(Microsoft.ReportingServices.OnDemandReportRendering.Report report)
+        {
+            if (!report.HasDocumentMap)
+            {
+                return null;
+            }
+            DocumentMap documentMap = null;
+            try
+            {
+                documentMap = report.DocumentMap;
+                if (documentMap == null || !documentMap.MoveNext())
+                {
+                    return null;
+                }
+                DocumentMapNode current = documentMap.Current;
+                PDFLabel root = new PDFLabel(current.Id, current.Label);
+                HandleDocumentMap(documentMap, root, 1);
+                if (root.Children == null || root.Children.Count == 0)
+                {
+                    return null;
+                }
+                return root;
+            }
+            finally
+            {
+                documentMap?.Dispose();
+            }
         }
 
         private static void HandleDocumentMap(DocumentMap documentMap, PDFLabel currentLabel, int currentLevel)

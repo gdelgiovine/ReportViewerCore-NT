@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Printing;
 using System.IO;
@@ -9,16 +10,53 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
     // The existing RDL renderer still determines all geometry, data and pagination.
     internal sealed class ManagedPdfPages : IDisposable
     {
+        private readonly Stream output;
+        private readonly MemoryStream buffer;
         private readonly PrintDocument document;
         private readonly PdfPrintController controller;
+        private readonly List<ManagedPdfLink> links = new List<ManagedPdfLink>();
+        private readonly Dictionary<string, ManagedPdfLabelPoint> labelPoints = new Dictionary<string, ManagedPdfLabelPoint>(StringComparer.Ordinal);
+        private readonly List<SizeF> pageSizes = new List<SizeF>();
         private PrintEventArgs printEvent;
         private PrintPageEventArgs pageEvent;
+        private PDFLabel documentMapRoot;
 
         internal ManagedPdfPages(Stream output, string name)
         {
+            this.output = output;
+            buffer = new MemoryStream();
             document = new PrintDocument { DocumentName = name };
-            controller = new PdfPrintController(output, leaveOpen: true) { VectorPages = true };
+            controller = new PdfPrintController(buffer, leaveOpen: true) { VectorPages = true };
             document.PrintController = controller;
+        }
+
+        internal void SetDocumentMap(PDFLabel root)
+        {
+            documentMapRoot = root;
+        }
+
+        internal void AddLink(RectangleF rectangle, string uri)
+        {
+            if (string.IsNullOrEmpty(uri) || pageSizes.Count == 0) return;
+            links.Add(new ManagedPdfLink
+            {
+                PageIndex = pageSizes.Count - 1,
+                Rectangle = rectangle,
+                Uri = uri
+            });
+        }
+
+        internal void AddLabelPoint(string uniqueName, PointF point)
+        {
+            if (string.IsNullOrEmpty(uniqueName) || pageSizes.Count == 0) return;
+            if (!labelPoints.ContainsKey(uniqueName))
+            {
+                labelPoints.Add(uniqueName, new ManagedPdfLabelPoint
+                {
+                    PageIndex = pageSizes.Count - 1,
+                    Point = point
+                });
+            }
         }
 
         internal void Start()
@@ -38,6 +76,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
             };
             var bounds = new Rectangle(0, 0, width, height);
             pageEvent = new PrintPageEventArgs(null, bounds, bounds, settings);
+            pageSizes.Add(new SizeF(widthMm, heightMm));
             return controller.OnStartPage(document, pageEvent);
         }
 
@@ -53,6 +92,13 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
             var args = printEvent;
             printEvent = null;
             controller.OnEndPrint(document, args);
+            byte[] pdf = buffer.ToArray();
+            if (pdf.Length > 0)
+            {
+                pdf = ManagedPdfPostProcessor.Append(pdf, links, documentMapRoot, labelPoints, pageSizes);
+                output.Write(pdf, 0, pdf.Length);
+                output.Flush();
+            }
         }
 
         public void Dispose()
@@ -68,6 +114,7 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
             finally
             {
                 document.Dispose();
+                buffer.Dispose();
             }
         }
     }

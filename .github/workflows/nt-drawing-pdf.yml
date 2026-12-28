@@ -45,6 +45,18 @@ jobs:
           pdfimages -list content.pdf
           test "$(pdfimages -list content.pdf | tail -n +3 | grep -c .)" -ge 2
           test "$(grep -a -o '/SMask' content.pdf | wc -l)" -ge 1
+      - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- tests/ReportViewerCore.NT.ManagedReport.Smoke/Bookmarks.rdlc bookmarks bookmarks.pdf
+      - run: |
+          test "$(grep -a -c '/Type /Outlines' bookmarks.pdf)" -eq 1
+          test "$(grep -a -c '/Title <FEFF' bookmarks.pdf)" -eq 4
+          test "$(grep -a -c '/XYZ' bookmarks.pdf)" -eq 4
+          test "$(grep -a -o '/Subtype /Link' bookmarks.pdf | wc -l)" -eq 1
+          grep -a -F '/URI (https://example.com/nt-pdf)' bookmarks.pdf
+          test "$(grep -a -c '/Annots \[' bookmarks.pdf)" -ge 1
+          test "$(pdfinfo bookmarks.pdf | awk '/^Pages:/ {print $2}')" -eq 2
+          pdftotext -layout bookmarks.pdf bookmarks.txt
+          grep -F 'Managed PDF link' bookmarks.txt
+          grep -F 'NT caffè office' bookmarks.txt
       - run: dotnet run --project tests/ReportViewerCore.NT.ManagedReport.Smoke -c Release --no-build -p:TargetFrameworks=net10.0 -- ReportViewerCore.Sample.WinForms/Report.rdlc multipage multipage.pdf
       - run: |
           test "$(pdfinfo multipage.pdf | awk '/^Pages:/ {print $2}')" -gt 1
@@ -66,6 +78,10 @@ jobs:
           file formats/report.bmp | grep -F 'PC bitmap'
           file formats/report.tif | grep -F 'TIFF image data'
           test "$(identify formats/report-multipage.tif | wc -l)" -eq 5
+          test "$(od -An -tx1 -j 40 -N 4 formats/report.emf | tr -d ' \n')" = "20454d46"
+          test "$(od -An -tx1 -j 40 -N 4 formats/report.emfplus | tr -d ' \n')" = "20454d46"
+          test "$(stat -c %s formats/report.emf)" -gt 10000
+          test "$(stat -c %s formats/report.emfplus)" -gt 1000
           test "$(head -c 8 formats/report.xls | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
           test "$(head -c 8 formats/report.doc | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
           file formats/report.xls | grep -E 'CDFV2|Composite Document File V2'
@@ -83,6 +99,8 @@ jobs:
           file formats-content/report.png | grep -F 'PNG image data'
           file formats-content/report.tif | grep -F 'TIFF image data'
           test "$(identify formats-content/report-multipage.tif | wc -l)" -eq 5
+          test "$(od -An -tx1 -j 40 -N 4 formats-content/report.emf | tr -d ' \n')" = "20454d46"
+          test "$(od -An -tx1 -j 40 -N 4 formats-content/report.emfplus | tr -d ' \n')" = "20454d46"
           test "$(head -c 8 formats-content/report.xls | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
           test "$(head -c 8 formats-content/report.doc | od -An -tx1 | tr -d ' \n')" = "d0cf11e0a1b11ae1"
           file formats-content/report.xls | grep -E 'CDFV2|Composite Document File V2'

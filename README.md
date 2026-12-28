@@ -93,7 +93,7 @@ All formats are supported on Windows and, with the managed NT backend (`ReportVi
 
  * HTML4.0 / HTML5 / MHTML
  * PDF - vector, searchable, fonts subsetted and embedded; the CI job verifies it with `poppler-utils`
- * IMAGE - PNG, JPEG, GIF, BMP and TIFF (including multi-page TIFF) through the managed raster page surface; **EMF/EMFPLUS are Windows only** (the metafile is written by the NT metafile recorder and needs Windows GDI to be played back), elsewhere they throw `NotSupportedException`
+ * IMAGE - PNG, JPEG, GIF, BMP, TIFF (including multi-page TIFF) through the managed raster page surface, and EMF/EMFPLUS through the NT metafile recorder (played back by `SystemDrawing-NT` as well, so they work on every platform)
  * EXCEL (Microsoft Excel 97/2003) - BIFF8 `.xls` written by the managed Compound File writer, no Ole32
  * EXCELOPENXML (Microsoft Excel Open XML)
  * WORD (Microsoft Word 97/2003) - `.doc` written by the managed Compound File writer, no Ole32
@@ -103,9 +103,9 @@ All formats are supported on Windows and, with the managed NT backend (`ReportVi
 
 # Linux rendering
 
-**Wine is not needed any more.** All the export formats (PDF, IMAGE raster formats, EXCEL, EXCELOPENXML, WORD, WORDOPENXML, MHTML, CSV, XML) are rendered entirely by `SystemDrawing-NT` and the managed renderers, so they run unchanged on Linux, Mac OS and Windows. The Linux CI job renders real RDLC reports in every format and checks the output with `poppler-utils`, `file`, `unzip` and `grep`.
+**Wine is not needed any more.** All the export formats (PDF, IMAGE raster formats, EMF/EMFPLUS, EXCEL, EXCELOPENXML, WORD, WORDOPENXML, MHTML, CSV, XML) are rendered entirely by `SystemDrawing-NT` and the managed renderers, so they run unchanged on Linux, Mac OS and Windows. The Linux CI job renders real RDLC reports in every format and checks the output with `poppler-utils`, `file`, `unzip` and `grep`.
 
-What remains Windows only is the EMF/EMFPLUS image format, whose metafile has to be written and played back by Windows GDI; on other platforms it throws `NotSupportedException`. On Windows the EMF is produced by the NT metafile recorder (a few MB, instead of the hundreds of MB produced by the legacy GDI text path).
+The EMF/EMFPLUS metafile is recorded by the NT metafile recorder (`Metafile` created over the stream with the page frame stated in device pixels) and played back by `SystemDrawing-NT`, so it no longer needs Windows GDI. The EMF is a few MB, instead of the hundreds of MB produced by the legacy GDI text path.
 
 The legacy text path (switch off) measures and draws text through Win32 GDI and Uniscribe on Windows; on other platforms the managed backend is selected automatically, so the switch has no effect there.
 
@@ -118,7 +118,7 @@ Historically Wine 5.0 or newer was required to run the Windows build of .NET on 
  * WinForms control designer. To use ReportViewer in your WinForms project, add the control programmatically, as in `ReportViewerCore.Sample.WinForms\ReportViewerForm.cs`.
  * Single .exe deployment. Roslyn needs to be able to reference .NET and ReportViewer assemblies at runtime. When compiled to a single file, those are unavailable and any non-trivial report won't compile.
  * Map control. Not really tested, but included in project anyway.
- * Non-Windows platforms: Microsoft [deprecated](https://aka.ms/systemdrawingnonwindows) `System.Drawing.Common` on non-Windows platforms and removed it in .NET 7. This repository does not depend on it any more (all rendering goes through the managed `SystemDrawing-NT`), so images and drawing work on Linux without `libgdiplus`. The remaining non-Windows limitations are the EMF/EMFPLUS image format and the legacy text backend, both described in `Linux rendering`.
+ * Non-Windows platforms: Microsoft [deprecated](https://aka.ms/systemdrawingnonwindows) `System.Drawing.Common` on non-Windows platforms and removed it in .NET 7. This repository does not depend on it any more (all rendering goes through the managed `SystemDrawing-NT`), so images and drawing work on Linux without `libgdiplus`. The only remaining non-Windows limitation is the legacy text backend, described in `Linux rendering`.
 
 If you get `Version conflict detected for "Microsoft.CodeAnalysis.Common"` error when adding this NuGet package, try first adding `Microsoft.CodeAnalysis.CSharp.Workspaces 3.6.0` or `Microsoft.CodeAnalysis.Common 3.6.0` (manually selecting version 3.6.0) package to your project. For .NET 5 use 3.8.0 version. For .NET 6 use 4.0.1.
 
@@ -152,7 +152,7 @@ The backend is chosen per font cache, not globally: on Windows the interactive v
 
 When the managed backend does draw to a raster surface it uses grid-fitted smoothing and the ClearType subpixel order read from the desktop settings; without the subpixel order SystemDrawing-NT falls back to grayscale coverage, which looks heavier. Both settings only affect raster surfaces: the PDF page graphics is a vector recorder and produces the same file regardless of them.
 
-Verified by the managed report CI job on Linux (the Windows-only modes, `legacy` and `parity`, and the WinForms-NT demo self-test are run locally on Windows), using real RDLC reports rendered by `tests/ReportViewerCore.NT.ManagedReport.Smoke` (modes `managed`, `viewer`, `multipage`, `content`, `large`, `formats`):
+Verified by the managed report CI job on Linux (the Windows-only modes, `legacy` and `parity`, and the WinForms-NT demo self-test are run locally on Windows), using real RDLC reports rendered by `tests/ReportViewerCore.NT.ManagedReport.Smoke` (modes `managed`, `viewer`, `multipage`, `content`, `bookmarks`, `large`, `formats`):
 
 - text and shapes are emitted as vector operations, with a `/ToUnicode` map per font so the text stays searchable and selectable;
 - every used font is subsetted and embedded as a TrueType program (`/FontFile2`);
@@ -160,9 +160,10 @@ Verified by the managed report CI job on Linux (the Windows-only modes, `legacy`
 - embedded images, including PNG images with alpha, are drawn as image XObjects with a soft mask (`/SMask`) for transparency;
 - charts are produced by the existing charting code and embedded as images;
 - the managed and the legacy renderer agree on page count and on the number of rendered text runs;
-- the `formats` mode exports PNG, JPEG, GIF, BMP, TIFF, multi-page TIFF, EMF (Windows only), XLS, XLSX, DOC, DOCX, MHTML and CSV for both `Report.rdlc` and `Content.rdlc` (images and chart included), validates each payload and writes it to disk; the Linux CI job then checks the files with `file`, `identify`, `unzip` and `grep`, and the CFB writer output has been verified byte for byte with Windows `StgOpenStorage`.
+- document map labels (report items and group labels) become PDF bookmarks in an `/Outlines` tree and hyperlinks become `/Link` annotations, appended to the managed PDF as an incremental update; the `bookmarks` mode renders `Bookmarks.rdlc` and checks the bookmark titles, their `/Dest` coordinates and the link rectangles against the legacy writer;
+- the `formats` mode exports PNG, JPEG, GIF, BMP, TIFF, multi-page TIFF, EMF, EMFPLUS, XLS, XLSX, DOC, DOCX, MHTML and CSV for both `Report.rdlc` and `Content.rdlc` (images and chart included), validates each payload, reloads the EMF/EMFPLUS metafiles with `SystemDrawing-NT` and compares their normalized content bounds with the PNG export, and writes everything to disk; the Linux CI job then checks the files with `file`, `identify`, `unzip` and `grep`, and the CFB writer output has been verified byte for byte with Windows `StgOpenStorage`.
 
-RTL/complex scripts, rotated text, selection/search highlighting, PDF document maps, hyperlinks/bookmarks and legacy PDF options are not yet supported; this is an experimental path, not a parity claim. RDL style transparency (`#AARRGGBB` colors, `Transparency` and `BackgroundImageTransparency`) is rejected by the report validator or ignored by the renderer in both the managed and the legacy path; only alpha inside images is honored. The `large` mode renders 10,000 rows and prints render time and peak working set for both renderers.
+RTL/complex scripts, rotated text, selection/search highlighting and the legacy PDF writer options are not yet supported; this is an experimental path, not a parity claim. RDL style transparency (`#AARRGGBB` colors, `Transparency` and `BackgroundImageTransparency`) is rejected by the report validator or ignored by the renderer in both the managed and the legacy path; only alpha inside images is honored. The `large` mode renders 10,000 rows and prints render time and peak working set for both renderers.
 
 The managed PDF is generated entirely by NT. Poppler utilities (`pdftotext`, `pdffonts`, `pdfinfo`, `pdfimages`) are used only by the Linux CI job to independently verify searchable text, font embedding, images and page count; they are not referenced, shipped, or invoked by the product.
 
