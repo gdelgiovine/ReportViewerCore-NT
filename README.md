@@ -139,3 +139,15 @@ A precompiled package is available as `ReportViewerCore.NETCore` and `ReportView
 
 # License
 Reporting Services is a free Microsoft product. While decompiling and modifying it for compatibility reasons is legal in my local jurisdiction, redistributing modified version most likely is not. Use at your own risk.
+
+
+### Experimental managed report text (NT)
+
+Enable explicitly at application startup, before constructing or rendering reports:
+
+```csharp
+AppContext.SetSwitch("ReportViewerCore.NT.ManagedTextLayout", true);
+```
+
+This selects the SystemDrawing-NT measuring and drawing backend for horizontal Latin LTR rich text, including accents and grapheme-safe forced wrapping. The PDF path uses the existing RDL hard-page paginator and NT vector printing, not Aspose, PDFium or an HTML-to-PDF conversion. The native WinForms viewer shares the layout and drawing backend. The legacy Windows path is unchanged unless explicitly enabled. RTL/complex scripts, rotated text, selection/search highlighting, PDF document maps and legacy PDF options are not yet supported; this is an experimental path, not a parity claim. See the managed report CI job for actual RDLC PDF and viewer checks.
+

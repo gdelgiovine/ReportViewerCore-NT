@@ -15,6 +15,22 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 	{
 		private EncoderParameters m_encoderParameters;
 
+        internal void AttachManagedPage(System.Drawing.Graphics surface)
+        {
+            ReleaseHdc();
+            m_graphicsBase?.Dispose();
+            m_graphicsBase = surface;
+            SetGraphicsProperties(surface);
+            surface.ResetTransform();
+            surface.ResetClip();
+        }
+
+        internal void DetachManagedPage()
+        {
+            ReleaseHdc();
+            m_graphicsBase = null; // PdfPrintController owns the borrowed page.
+        }
+
 		private Bitmap m_firstImage;
 
 		protected Win32ObjectSafeHandle m_hBitmap;
@@ -350,3 +366,4 @@ namespace Microsoft.ReportingServices.Rendering.ImageRenderer
 		}
 	}
 }
+
