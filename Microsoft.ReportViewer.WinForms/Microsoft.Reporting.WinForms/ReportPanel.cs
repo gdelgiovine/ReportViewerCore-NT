@@ -603,17 +603,27 @@ namespace Microsoft.Reporting.WinForms
 
 			public void RenderToGraphics(Graphics g, bool testMode)
 			{
-				float zoomRate;
-				SizeF unzoomedSize;
-				SizeF zoomedSize = GetZoomedSize(out zoomRate, out unzoomedSize);
-				DeviceOrigin.Capture(g, CurrentPage.DrawInPixels);
+				// The Graphics may be shared with the host (WinForms-NT paints the whole window
+				// into a single surface Graphics), so the state changed here must be reverted.
+				GraphicsState state = g.Save();
 				try
 				{
-					RenderToGraphicsCore(g, testMode, zoomRate, unzoomedSize, zoomedSize);
+					float zoomRate;
+					SizeF unzoomedSize;
+					SizeF zoomedSize = GetZoomedSize(out zoomRate, out unzoomedSize);
+					DeviceOrigin.Capture(g, CurrentPage.DrawInPixels);
+					try
+					{
+						RenderToGraphicsCore(g, testMode, zoomRate, unzoomedSize, zoomedSize);
+					}
+					finally
+					{
+						DeviceOrigin.Clear();
+					}
 				}
 				finally
 				{
-					DeviceOrigin.Clear();
+					g.Restore(state);
 				}
 			}
 

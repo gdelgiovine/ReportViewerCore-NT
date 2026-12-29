@@ -1,5 +1,6 @@
 # 15.1.34
  * Added .NET 11 support
+ * Fixed graphics state (PageUnit, transforms) leaking into the host Graphics when rendering a page, which corrupted the window chrome of WinForms-NT
  * Removed .NET 8 and .NET 9 support
  * Fixed WinForms-NT rendering at absolute form coordinates (0,0) instead of the viewer client area
  * NuGet packages are now generated on every build and copied to the local feed
