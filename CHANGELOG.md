@@ -4,6 +4,7 @@
  * Removed .NET 8 and .NET 9 support
  * Fixed WinForms-NT rendering at absolute form coordinates (0,0) instead of the viewer client area
  * NuGet packages are now generated on every build and copied to the local feed
+ * WinForms-NT and SystemDrawing-NT package references now always resolve to the latest preview
 
 # 15.1.33
  * Updated to Microsoft.CodeAnalysis.VisualBasic version 5.0.0

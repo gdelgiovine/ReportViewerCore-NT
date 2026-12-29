@@ -21,7 +21,7 @@ The WinForms projects (`Microsoft.ReportViewer.WinForms` and the two WinForms sa
   <TargetFramework>net10.0</TargetFramework>
 </PropertyGroup>
 <ItemGroup>
-  <PackageReference Include="IceTeaGroup.WinForms-NT" Version="1.0.0-preview.27" />
+  <PackageReference Include="IceTeaGroup.WinForms-NT" Version="1.0.0-preview.*" />
   <ProjectReference Include="..\Microsoft.ReportViewer.WinForms\Microsoft.ReportViewer.WinForms.csproj" />
 </ItemGroup>
 ```

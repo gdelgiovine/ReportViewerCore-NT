@@ -31,7 +31,7 @@
     <EmbeddedResource Include="**\*.png" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="1.0.0-preview.27" />
+    <PackageReference Include="IceTeaGroup.WinForms-NT" Version="1.0.0-preview.*" />
     <PackageReference Include="System.ServiceModel.Http" Version="10.1.0" />
   </ItemGroup>
   <ItemGroup>

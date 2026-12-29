@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="4.2.1-beta.10" />
+    <PackageReference Include="IceTeaGroup.SystemDrawing-NT" Version="4.2.1-beta.*" />
   </ItemGroup>
 </Project>
